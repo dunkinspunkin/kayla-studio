@@ -1,5 +1,5 @@
 // Service worker for "Kayla's Daily Routine": seamless auto-updates + notifications.
-const SW_VERSION = 'v20261223-125000';
+const SW_VERSION = 'v20261223-130600';
 const CACHE_NAME = 'kayla-studio-shell-' + SW_VERSION;
 const SHELL_ASSETS = [
   './',
