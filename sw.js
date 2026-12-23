@@ -1,5 +1,5 @@
-// Service worker for "Kayla's Daily Routine": seamless auto-updates + notifications.
-const SW_VERSION = 'v20261223-130600';
+// Service worker for "Kayla's Daily Routine": seamless auto-updates + Web Push notifications.
+const SW_VERSION = 'v20261223-174525';
 const CACHE_NAME = 'kayla-studio-shell-' + SW_VERSION;
 const SHELL_ASSETS = [
   './',
@@ -19,23 +19,34 @@ const SHELL_ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS).catch(() => {})).then(() => self.skipWaiting()));
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(SHELL_ASSETS).catch(() => {}))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
+      .then(() => self.clients.claim()),
   );
 });
 
-// Network-first for pages and same-origin files so updates show right away; cache is the offline fallback.
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // Never cache cross-origin requests
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('/sw.js')) return;
+
+  const isNav = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
+  const isStaticAsset = /\.(webmanifest|png|webp|jpg|jpeg|svg|ico)$/i.test(url.pathname);
+  if (!isNav && !isStaticAsset) return;
+
+  // Network-first: always pull fresh deployed updates when online; fall back to cache offline.
   event.respondWith(
     fetch(req)
       .then((res) => {
@@ -45,28 +56,48 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((hit) => hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)))
+      .catch(() => caches.match(req).then((cached) => cached || (isNav ? caches.match('./index.html') : undefined))),
   );
 });
 
 self.addEventListener('push', (event) => {
   let data = {};
-  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
+  if (event.data) {
+    try {
+      data = event.data.json() || {};
+    } catch (e) {
+      data = { body: event.data.text() };
+    }
+  }
   const title = data.title || "Kayla's Daily Routine";
-  event.waitUntil(self.registration.showNotification(title, {
+  const options = {
     body: data.body || '',
     icon: './icon-192.png',
     badge: './favicon.png',
-    tag: data.tag || undefined,
+    tag: data.tag || 'kayla-studio',
     data: { url: data.url || './' },
-  }));
+  };
+  event.waitUntil(
+    self.registration.showNotification(title, options).then(() =>
+      // Tell any open app windows so they can react (in-app chime).
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+        for (const client of list) {
+          try { client.postMessage({ type: 'PUSH_RECEIVED', title, body: options.body, tag: options.tag }); } catch (e) {}
+        }
+      }),
+    ).catch(() => {}),
+  );
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = (event.notification.data && event.notification.data.url) || './';
-  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-    for (const c of list) { if ('focus' in c) return c.focus(); }
-    if (self.clients.openWindow) return self.clients.openWindow(target);
-  }));
+  const target = new URL((event.notification.data && event.notification.data.url) || './', self.registration.scope).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if (client.url.startsWith(self.registration.scope) && 'focus' in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(target);
+    }),
+  );
 });
