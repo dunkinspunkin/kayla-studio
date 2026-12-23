@@ -247,6 +247,19 @@
     html[data-theme="dark"] select option { background-color: #1a2531; color: #E8EEF2; }
     html[data-theme="dark"] input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(0.85); }
 
+    /* Empty time inputs: show a "Tap to set time" label instead of a blank box */
+    .time-empty-wrap { position: relative; display: block; }
+    input[type="time"].time-is-empty,
+    input[type="time"].time-is-empty::-webkit-datetime-edit,
+    input[type="time"].time-is-empty::-webkit-datetime-edit-fields-wrapper { color: transparent; }
+    .time-empty-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; font-weight: 700; line-height: 1; white-space: nowrap; color: rgba(38, 70, 83, 0.5); }
+    .time-empty-label.hidden { display: none; }
+    html[data-theme="dark"] input[type="time"].time-is-empty,
+    html[data-theme="dark"] input[type="time"].time-is-empty::-webkit-datetime-edit,
+    html[data-theme="dark"] input[type="time"].time-is-empty::-webkit-datetime-edit-fields-wrapper { color: transparent; }
+    html[data-theme="dark"] .time-empty-label { color: rgba(232, 238, 242, 0.62); }
+
+
     /* ===== Birthday celebration ===== */
     .bday-banner {
       display: flex;
@@ -2227,11 +2240,10 @@
       return '<div class="goal-remind-editor rounded-2xl border border-tealcourt/30 bg-sage/40 px-3 py-2.5 space-y-1.5">' +
         '<label class="block text-[11px] font-extrabold text-charcoal" for="goalRemindInput' + idx + '">🔔 Reminder time for "' + escapeHtml(g.label) + '"</label>' +
         '<div class="flex items-center gap-2">' +
-          '<input type="time" id="goalRemindInput' + idx + '" data-goal-remind-input="' + idx + '" value="' + t + '" class="goal-remind-input flex-1 min-w-0 px-3 py-2 rounded-xl border border-sage bg-white text-sm font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />' +
+          '<div class="time-empty-wrap flex-1 min-w-0"><input type="time" id="goalRemindInput' + idx + '" data-goal-remind-input="' + idx + '" value="' + t + '" class="w-full goal-remind-input flex-1 min-w-0 px-3 py-2 rounded-xl border border-sage bg-white text-sm font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt' + (!t ? ' time-is-empty' : '') + '" />' + (!t ? '<span class="time-empty-label text-sm" aria-hidden="true">Tap to set time</span>' : '<span class="time-empty-label hidden text-sm" aria-hidden="true">Tap to set time</span>') + '</div>' +
           (t ? '<button type="button" data-goal-remind-clear="' + idx + '" class="goal-remind-clear tap-spring shrink-0 px-3 py-2 rounded-xl bg-white border border-sage text-softred text-[11px] font-extrabold">× Remove</button>' : '') +
           '<button type="button" data-goal-remind-done="' + idx + '" class="goal-remind-done tap-spring shrink-0 px-3 py-2 rounded-xl bg-tealcourt text-white text-[11px] font-extrabold">Done</button>' +
         '</div>' +
-        '<p class="text-[10px] font-semibold text-charcoal/60">Saves automatically. Alerts 10 min before, then on time.</p>' +
       '</div>';
     }
     function bindGoalReminderEvents() {
@@ -2278,10 +2290,9 @@
       const times = Array.isArray(dayPlanDraft.times) ? dayPlanDraft.times : [];
       return '<div class="flex items-center gap-2 pl-8">' +
         '<span class="text-[10px] font-bold text-charcoal/60 whitespace-nowrap">🔔 Reminder</span>' +
-        '<input type="time" data-plan-time="' + i + '" value="' + (times[i] || '') + '" aria-label="Reminder time for goal ' + (i + 1) + ' (alerts 10 min before)" class="plan-goal-time flex-1 min-w-0 px-2 py-1.5 rounded-xl border border-sage bg-white text-xs font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />' +
+        '<div class="time-empty-wrap flex-1 min-w-0"><input type="time" data-plan-time="' + i + '" value="' + (times[i] || '') + '" aria-label="Reminder time for goal ' + (i + 1) + ' (alerts 10 min before)" class="w-full plan-goal-time flex-1 min-w-0 px-2 py-1.5 rounded-xl border border-sage bg-white text-xs font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt' + (!times[i] ? ' time-is-empty' : '') + '" />' + (!times[i] ? '<span class="time-empty-label text-xs" aria-hidden="true">Tap to set time</span>' : '<span class="time-empty-label hidden text-xs" aria-hidden="true">Tap to set time</span>') + '</div>' +
         (times[i] ? '<button type="button" data-plan-time-clear="' + i + '" aria-label="Remove reminder time for goal ' + (i + 1) + '" class="plan-time-clear tap-spring w-7 h-7 shrink-0 rounded-full bg-cream border border-sage text-charcoal/60 text-xs font-black flex items-center justify-center">×</button>' : '') +
-      '</div>' +
-      '<p class="pl-8 text-[9px] font-semibold text-charcoal/45">Alerts 10 min before, then at this time.</p>';
+      '</div>';
     }
     function syncPlanDraftTimes() {
       if (!dayPlanDraft) return;
@@ -4446,7 +4457,7 @@
                 </label>
                 <label class="block flex-1 min-w-0">
                   <span class="text-[9px] font-bold text-charcoal/50 block mb-0.5">Time</span>
-                  <input type="time" id="reminderTimeInput" class="w-full min-w-0 px-2 py-1.5 rounded-xl border border-sage bg-white text-[11px] font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />
+                  <div class="time-empty-wrap relative w-full min-w-0"><input type="time" id="reminderTimeInput" class="time-is-empty w-full min-w-0 px-2 py-1.5 rounded-xl border border-sage bg-white text-[11px] font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" /><span class="time-empty-label text-xs" aria-hidden="true">Tap to set time</span></div>
                 </label>
                 <button type="button" id="reminderAddBtn" class="tap-spring shrink-0 px-3.5 py-2 rounded-xl bg-tealcourt text-white text-xs font-bold shadow-sm">Add</button>
               </div>
@@ -4660,7 +4671,7 @@
           '<div class="flex items-center gap-2 px-1">' +
             '<span class="shrink-0 text-[10px] font-extrabold text-charcoal/60">Go live</span>' +
             '<input type="date" id="liveDateInput" aria-label="Live date" value="' + escapeHtml(liveDraft.date || getTodayKey()) + '" class="flex-1 min-w-0 px-2 py-1.5 rounded-xl border border-sage bg-white text-[11px] font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />' +
-            '<input type="time" id="liveTimeInput" aria-label="Live time" value="' + escapeHtml(liveDraft.time || '') + '" class="flex-1 min-w-0 px-2 py-1.5 rounded-xl border border-sage bg-white text-[11px] font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />' +
+            '<div class="time-empty-wrap flex-1 min-w-0"><input type="time" id="liveTimeInput" aria-label="Live time" value="' + escapeHtml(liveDraft.time || '') + '" class="w-full flex-1 min-w-0 px-2 py-1.5 rounded-xl border border-sage bg-white text-[11px] font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt' + (!liveDraft.time ? ' time-is-empty' : '') + '" />' + (!liveDraft.time ? '<span class="time-empty-label text-xs" aria-hidden="true">Tap to set time</span>' : '<span class="time-empty-label hidden text-xs" aria-hidden="true">Tap to set time</span>') + '</div>' +
           '</div>' +
           '<p class="px-1 text-[10px] font-semibold text-charcoal/50">Set a go-live time to get alerts 30 minutes before and at go-live.</p>' +
           '<div class="rounded-2xl border border-sage bg-cream/60 overflow-hidden">' +
@@ -4691,7 +4702,7 @@
               (!x.done ? '<div class="flex items-center gap-2">' +
                 '<span class="shrink-0 text-[10px] font-extrabold text-charcoal/55">Go live</span>' +
                 '<input type="date" data-live-date="' + x.id + '" aria-label="Live date" value="' + escapeHtml((typeof x.date === 'string' && x.date) ? x.date : (x.time ? (x.createdKey || '') : '')) + '" class="live-date flex-1 min-w-0 px-2 py-1 rounded-xl border border-sage bg-white text-[10px] font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />' +
-                '<input type="time" data-live-time="' + x.id + '" aria-label="Live time" value="' + escapeHtml(x.time || '') + '" class="live-time flex-1 min-w-0 px-2 py-1 rounded-xl border border-sage bg-white text-[10px] font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />' +
+                '<div class="time-empty-wrap flex-1 min-w-0"><input type="time" data-live-time="' + x.id + '" aria-label="Live time" value="' + escapeHtml(x.time || '') + '" class="w-full live-time flex-1 min-w-0 px-2 py-1 rounded-xl border border-sage bg-white text-[10px] font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt' + (!x.time ? ' time-is-empty' : '') + '" />' + (!x.time ? '<span class="time-empty-label text-[10px]" aria-hidden="true">Tap to set time</span>' : '<span class="time-empty-label hidden text-[10px]" aria-hidden="true">Tap to set time</span>') + '</div>' +
               '</div>' : '') +
               (completing ? '<div class="flex items-center gap-2">' +
                 '<input type="text" maxlength="80" id="liveNoteInput" placeholder="Highlight or orders" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border border-sage bg-white text-[11px] font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />' +
@@ -5306,6 +5317,26 @@
     // Run after the app has booted (boot runs on window load) so the right tab is rendered.
     if (document.readyState === 'complete') setTimeout(readNotifFromUrl, 0);
     else window.addEventListener('load', () => setTimeout(readNotifFromUrl, 80));
+  </script>
+  <script>
+    // Empty time inputs: toggle "Tap to set time" label (covers inputs added on re-render)
+    (function () {
+      function syncOne(inp) {
+        const wrap = inp.parentElement;
+        if (!wrap || !wrap.classList.contains('time-empty-wrap')) return;
+        const empty = !inp.value;
+        inp.classList.toggle('time-is-empty', empty);
+        const label = wrap.querySelector('.time-empty-label');
+        if (label) label.classList.toggle('hidden', !empty);
+      }
+      function syncAll() { document.querySelectorAll('.time-empty-wrap > input[type="time"]').forEach(syncOne); }
+      function onEvt(e) { const t = e.target; if (t && t.matches && t.matches('input[type="time"]')) syncOne(t); }
+      document.addEventListener('input', onEvt, true);
+      document.addEventListener('change', onEvt, true);
+      document.addEventListener('focusout', onEvt, true);
+      new MutationObserver(syncAll).observe(document.documentElement, { childList: true, subtree: true });
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncAll); else syncAll();
+    })();
   </script>
 </body>
 </html>
