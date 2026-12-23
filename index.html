@@ -1141,7 +1141,7 @@
           };
         case 'neutral':
           return {
-            badge: "Let's Go!",
+            badge: '',
             badgeClass: 'bg-sage text-tealdark',
             nudge: "Halloooo! Let's get your goals and plans started.",
           };
@@ -1158,10 +1158,10 @@
     // 24FPS ANIMATED WEBP TENNIS AVATAR RENDERER
     // =========================================================================
     const AVATAR_SRCS = {
-      sad: './avatars/kayla-sad.webp?v=20261224-024000',
-      proud: './avatars/kayla-proud.webp?v=20261224-024000',
-      neutral: './avatars/kayla-neutral.webp?v=20261224-024000',
-      happy: './avatars/kayla-happy.webp?v=20261224-024000',
+      sad: './avatars/kayla-sad.webp?v=20261224-025000',
+      proud: './avatars/kayla-proud.webp?v=20261224-025000',
+      neutral: './avatars/kayla-neutral.webp?v=20261224-025000',
+      happy: './avatars/kayla-happy.webp?v=20261224-025000',
     };
     const AVATAR_MODES = ['sad', 'proud', 'neutral', 'happy'];
 
@@ -1216,7 +1216,7 @@
       const nudge = document.getElementById('avatarNudgeText');
       if (badge) {
         badge.textContent = meta.badge;
-        badge.className = `px-3 py-1 rounded-full text-[11px] font-extrabold tracking-wide ${meta.badgeClass}`;
+        badge.className = `px-3 py-1 rounded-full text-[11px] font-extrabold tracking-wide ${meta.badgeClass}${meta.badge ? '' : ' hidden'}`;
       }
       if (nudge) {
         nudge.textContent = meta.nudge;
@@ -2423,10 +2423,10 @@
             <span class="ts-label flex items-center gap-1.5"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.2 5.6 6 .5-4.6 3.9 1.4 5.9L12 15.3l-5 3.1 1.4-5.9L3.8 8.6l6-.5z" fill="#fff"/></svg> Tiktoker</span>
           </div>
           <div class="flex items-center justify-between mb-1">
-            <span id="avatarStateBadge" class="px-3 py-1 rounded-full text-[11px] font-extrabold tracking-wide ${meta.badgeClass}">
+            <span id="avatarStateBadge" class="px-3 py-1 rounded-full text-[11px] font-extrabold tracking-wide ${meta.badgeClass}${meta.badge ? '' : ' hidden'}">
               ${meta.badge}
             </span>
-            <span id="dailyGoalsCount" class="text-xs font-extrabold text-tealcourt">
+            <span id="dailyGoalsCount" class="text-xs font-extrabold text-tealcourt ml-auto">
               ${stats.restDay ? 'Rest day' : stats.totalDone + ' of ' + stats.totalMax + ' daily goals'}
             </span>
           </div>
