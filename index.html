@@ -672,10 +672,6 @@
         <button id="themeToggleBtn" type="button" aria-label="Switch to dark mode" title="Switch to dark mode" class="relative w-8 h-8 rounded-full bg-sage text-tealdark flex items-center justify-center text-sm shadow-sm tap-spring">
           <span id="themeToggleIcon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="#7C3AED"/><path d="M6.5 6.5L8 9l-2.6-.4zM17 3.5l-.4 2.6L19 5z" fill="#7C3AED"/></svg></span>
         </button>
-        <button id="remindersBtn" type="button" aria-label="Daily Reminders" class="relative w-8 h-8 rounded-full bg-sage text-tealdark flex items-center justify-center text-sm shadow-sm tap-spring">
-          <span aria-hidden="true">🔔</span>
-          <span id="remindersDot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-tealcourt ring-2 ring-cream"></span>
-        </button>
         <div id="headerDateBadge" class="px-3 py-1.5 rounded-full bg-sage text-tealdark text-xs font-bold">
           Today
         </div>
@@ -885,7 +881,7 @@
         </div>
         <div>
           <label class="block">
-            <span class="text-[10px] font-bold text-charcoal/60 block mb-0.5">🔥 Calorie target (optional)</span>
+            <span class="text-[10px] font-bold text-charcoal/60 block mb-0.5">🔥 Calorie target</span>
             <input id="dayPlanKcalInput" type="number" inputmode="numeric" min="500" max="6000" step="10" placeholder="Profile target" class="w-full px-2.5 py-2 rounded-xl border border-sage bg-cream text-sm font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />
             <span id="dayPlanKcalHint" class="block mt-0.5 text-[9px] font-semibold text-charcoal/50 leading-tight"></span>
           </label>
@@ -901,10 +897,10 @@
     <div id="remindersModal" class="hidden fixed inset-0 bg-charcoal/40 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-3">
       <div class="w-full max-w-[400px] max-h-[92vh] overflow-y-auto no-scrollbar bg-white rounded-3xl p-5 shadow-2xl space-y-3.5">
         <div class="flex items-center justify-between gap-2">
-          <h3 class="text-lg font-extrabold text-charcoal">🔔 Daily Reminders</h3>
+          <h3 class="text-lg font-extrabold text-charcoal">🔔 Notification Settings</h3>
           <button id="closeRemindersModal" class="w-8 h-8 shrink-0 rounded-full bg-sage text-charcoal flex items-center justify-center font-bold tap-spring">✕</button>
         </div>
-        <p class="text-xs text-charcoal/70">Get gentle reminders for content, lives, family time, and self-care.</p>
+        <p class="text-xs text-charcoal/70">Turn on iPhone notifications and pick your daily check-in times.</p>
         <p id="remindersStandaloneTip" class="hidden rounded-xl bg-peach/15 border border-peach/30 px-2.5 py-2 text-[11px] font-semibold text-charcoal/80">To get lock-screen notifications on iPhone, open this app from your Home Screen icon first.</p>
         <div class="flex items-center justify-between rounded-2xl bg-sage/60 px-3 py-2">
           <span class="text-[11px] font-bold text-charcoal/60">Status</span>
@@ -912,14 +908,6 @@
         </div>
         <button id="enableRemindersBtn" type="button" class="w-full py-3 rounded-2xl bg-tealcourt text-white font-bold text-sm shadow-md tap-spring">Enable iPhone Reminders</button>
         <div id="remindersList" class="space-y-2"></div>
-        <div id="customReminderBox" class="rounded-2xl border border-dashed border-tealcourt/40 bg-sage/30 p-3 space-y-2">
-          <p class="text-xs font-extrabold text-charcoal">+ Add Custom Reminder</p>
-          <input id="customReminderLabel" type="text" maxlength="80" placeholder="Reminder message (e.g., Take vitamins)" class="w-full px-3 py-2 rounded-xl border border-sage bg-white text-xs font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />
-          <div class="flex items-center gap-2">
-            <input id="customReminderTime" type="time" value="15:00" class="flex-1 min-w-0 px-2 py-2 rounded-xl border border-sage bg-white text-xs font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />
-            <button id="addCustomReminderBtn" type="button" class="px-5 py-2 rounded-xl bg-tealcourt text-white font-bold text-xs shadow-sm tap-spring">Add</button>
-          </div>
-        </div>
         <p id="reminderAutoSaveStatus" class="text-[11px] font-bold text-charcoal/55 text-center" aria-live="polite">Changes save automatically</p>
         <p id="remindersMessage" class="hidden rounded-xl px-2.5 py-2 text-[11px] font-bold text-center"></p>
         <button id="turnOffRemindersBtn" type="button" class="hidden w-full py-2.5 rounded-2xl bg-white border border-softred/30 text-softred font-bold text-xs tap-spring">Turn Off Reminders</button>
@@ -2243,7 +2231,7 @@
           (t ? '<button type="button" data-goal-remind-clear="' + idx + '" class="goal-remind-clear tap-spring shrink-0 px-3 py-2 rounded-xl bg-white border border-sage text-softred text-[11px] font-extrabold">× Remove</button>' : '') +
           '<button type="button" data-goal-remind-done="' + idx + '" class="goal-remind-done tap-spring shrink-0 px-3 py-2 rounded-xl bg-tealcourt text-white text-[11px] font-extrabold">Done</button>' +
         '</div>' +
-        '<p class="text-[10px] font-semibold text-charcoal/60">Optional. Saves automatically and alerts 10 min before, then at this time.</p>' +
+        '<p class="text-[10px] font-semibold text-charcoal/60">Saves automatically. Alerts 10 min before, then on time.</p>' +
       '</div>';
     }
     function bindGoalReminderEvents() {
@@ -2289,8 +2277,8 @@
     function planGoalTimeHtml(i) {
       const times = Array.isArray(dayPlanDraft.times) ? dayPlanDraft.times : [];
       return '<div class="flex items-center gap-2 pl-8">' +
-        '<span class="text-[10px] font-bold text-charcoal/60 whitespace-nowrap">🔔 Reminder (optional)</span>' +
-        '<input type="time" data-plan-time="' + i + '" value="' + (times[i] || '') + '" aria-label="Optional reminder time for goal ' + (i + 1) + ' (alerts 10 min before)" class="plan-goal-time flex-1 min-w-0 px-2 py-1.5 rounded-xl border border-sage bg-white text-xs font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />' +
+        '<span class="text-[10px] font-bold text-charcoal/60 whitespace-nowrap">🔔 Reminder</span>' +
+        '<input type="time" data-plan-time="' + i + '" value="' + (times[i] || '') + '" aria-label="Reminder time for goal ' + (i + 1) + ' (alerts 10 min before)" class="plan-goal-time flex-1 min-w-0 px-2 py-1.5 rounded-xl border border-sage bg-white text-xs font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />' +
         (times[i] ? '<button type="button" data-plan-time-clear="' + i + '" aria-label="Remove reminder time for goal ' + (i + 1) + '" class="plan-time-clear tap-spring w-7 h-7 shrink-0 rounded-full bg-cream border border-sage text-charcoal/60 text-xs font-black flex items-center justify-center">×</button>' : '') +
       '</div>' +
       '<p class="pl-8 text-[9px] font-semibold text-charcoal/45">Alerts 10 min before, then at this time.</p>';
@@ -2366,6 +2354,7 @@
       } else if (activeTab === 'reminders') {
         main.innerHTML = renderKaylaRemindersView();
         bindKaylaRemindersEvents();
+        updateRemindersDot();
       }
     }
 
@@ -3798,11 +3787,13 @@
     function initReminders() {
       saveReminderSettings();
       updateRemindersDot();
-      document.getElementById('remindersBtn').addEventListener('click', openRemindersModal);
+      const headerRemindersBtn = document.getElementById('remindersBtn');
+      if (headerRemindersBtn) headerRemindersBtn.addEventListener('click', openRemindersModal);
       document.getElementById('closeRemindersModal').addEventListener('click', closeRemindersModal);
       document.getElementById('remindersModal').addEventListener('click', (e) => { if (e.target.id === 'remindersModal') closeRemindersModal(); });
       document.getElementById('enableRemindersBtn').addEventListener('click', enableReminders);
-      document.getElementById('addCustomReminderBtn').addEventListener('click', addCustomReminder);
+      const addCustomBtn = document.getElementById('addCustomReminderBtn');
+      if (addCustomBtn) addCustomBtn.addEventListener('click', addCustomReminder);
       document.getElementById('turnOffRemindersBtn').addEventListener('click', turnOffReminders);
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -4444,17 +4435,17 @@
                 <h2 class="text-lg font-extrabold text-charcoal">Reminders</h2>
                 <p class="text-xs font-medium text-charcoal/60">${active.length} open</p>
               </div>
-              <button id="openPushRemindersBtn" type="button" class="px-3 py-2 rounded-2xl bg-sage text-tealdark text-xs font-bold tap-spring">🔔 Alerts</button>
+              <button id="openPushRemindersBtn" type="button" class="relative px-3 py-2 rounded-2xl bg-sage text-tealdark text-xs font-bold tap-spring">Notification Settings<span id="remindersDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-tealcourt ring-2 ring-white"></span></button>
             </div>
             <div class="rounded-2xl bg-cream/90 border border-sage p-3 space-y-2">
               <input type="text" maxlength="80" id="reminderTextInput" placeholder="e.g., TikTok Live at 8 PM, Mia pedia visit, Date night with Alen..." class="w-full min-w-0 px-3 py-2 rounded-xl border border-sage bg-white text-xs font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />
               <div class="flex items-end gap-2">
                 <label class="block flex-1 min-w-0">
-                  <span class="text-[9px] font-bold text-charcoal/50 block mb-0.5">Date (optional)</span>
+                  <span class="text-[9px] font-bold text-charcoal/50 block mb-0.5">Date</span>
                   <input type="date" id="reminderDateInput" class="w-full min-w-0 px-2 py-1.5 rounded-xl border border-sage bg-white text-[11px] font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />
                 </label>
                 <label class="block flex-1 min-w-0">
-                  <span class="text-[9px] font-bold text-charcoal/50 block mb-0.5">Time (optional)</span>
+                  <span class="text-[9px] font-bold text-charcoal/50 block mb-0.5">Time</span>
                   <input type="time" id="reminderTimeInput" class="w-full min-w-0 px-2 py-1.5 rounded-xl border border-sage bg-white text-[11px] font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />
                 </label>
                 <button type="button" id="reminderAddBtn" class="tap-spring shrink-0 px-3.5 py-2 rounded-xl bg-tealcourt text-white text-xs font-bold shadow-sm">Add</button>
@@ -4703,7 +4694,7 @@
                 '<input type="time" data-live-time="' + x.id + '" aria-label="Live time" value="' + escapeHtml(x.time || '') + '" class="live-time flex-1 min-w-0 px-2 py-1 rounded-xl border border-sage bg-white text-[10px] font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />' +
               '</div>' : '') +
               (completing ? '<div class="flex items-center gap-2">' +
-                '<input type="text" maxlength="80" id="liveNoteInput" placeholder="Highlight or orders (optional)" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border border-sage bg-white text-[11px] font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />' +
+                '<input type="text" maxlength="80" id="liveNoteInput" placeholder="Highlight or orders" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border border-sage bg-white text-[11px] font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />' +
                 '<button type="button" data-live-save="' + x.id + '" class="live-save tap-spring shrink-0 px-3 py-1.5 rounded-xl bg-tealcourt text-white text-[11px] font-extrabold">Save</button>' +
               '</div>' : '') +
             '</div>';
@@ -5091,7 +5082,7 @@
                 </select>
               </label>
               <label class="block">
-                <span class="text-[10px] font-bold text-charcoal/60 block mb-0.5">Name (optional)</span>
+                <span class="text-[10px] font-bold text-charcoal/60 block mb-0.5">Name</span>
                 <input id="workoutNameInput" type="text" maxlength="40" value="${escapeHtml(workoutDraft.name)}" placeholder="e.g., Evening run" class="w-full px-2.5 py-2 rounded-xl border border-sage bg-white text-xs font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />
               </label>
             </div>
@@ -5122,7 +5113,7 @@
       return `
         <section id="calorieAddonBar" class="rounded-[20px] bg-white border border-sage shadow-sm px-4 py-3 flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <p class="text-[9px] font-extrabold uppercase tracking-wider text-charcoal/45">Optional Add-on</p>
+            <p class="text-[9px] font-extrabold uppercase tracking-wider text-charcoal/45">Add-on</p>
             <h2 class="text-sm font-extrabold text-charcoal">Calorie Tracker: ${on ? 'On' : 'Off'}</h2>
           </div>
           <button type="button" id="calorieAddonToggle" role="switch" aria-checked="${on ? 'true' : 'false'}" aria-label="Calorie tracker ${on ? 'on' : 'off'}" class="calorie-switch tap-spring relative shrink-0 w-12 h-7 rounded-full ${on ? 'bg-tealcourt' : 'bg-sage border border-tealcourt/25'}">
