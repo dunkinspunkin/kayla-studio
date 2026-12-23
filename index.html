@@ -922,7 +922,6 @@
           </div>
         </div>
         <p id="reminderAutoSaveStatus" class="text-[11px] font-bold text-charcoal/55 text-center" aria-live="polite">Changes save automatically</p>
-        <button id="sendTestReminderBtn" type="button" class="w-full py-3 rounded-2xl bg-sage text-tealdark font-bold text-xs tap-spring">Send Test Notification</button>
         <p id="remindersMessage" class="hidden rounded-xl px-2.5 py-2 text-[11px] font-bold text-center"></p>
         <button id="turnOffRemindersBtn" type="button" class="hidden w-full py-2.5 rounded-2xl bg-white border border-softred/30 text-softred font-bold text-xs tap-spring">Turn Off Reminders</button>
       </div>
@@ -3627,21 +3626,6 @@
       }
     }
 
-    async function sendTestReminder() {
-      if (!pushSupported()) { showRemindersMessage('Notifications are not supported in this browser.', 'error'); return; }
-      playSparkleChime(true);
-      showRemindersMessage('Sending test notification…', 'info');
-      try {
-        const sub = await currentSubscription();
-        if (!sub) { showRemindersMessage('Turn on reminders first, then send a test.', 'error'); return; }
-        const r = await pushApi('/test', { deviceId: reminderSettings.deviceId, subscription: sub.toJSON() });
-        if (r.data.ok) showRemindersMessage('Test sent! Check your lock screen or notifications.', 'ok');
-        else showRemindersMessage('Test failed' + (r.data.status ? ' (' + r.data.status + ')' : '') + ': ' + (r.data.detail || r.data.error || 'unknown error'), 'error');
-      } catch (e) {
-        showRemindersMessage('Test failed: ' + (e && e.message ? e.message : e), 'error');
-      }
-    }
-
     async function turnOffReminders() {
       try {
         const sub = await currentSubscription();
@@ -3662,7 +3646,6 @@
       document.getElementById('remindersModal').addEventListener('click', (e) => { if (e.target.id === 'remindersModal') closeRemindersModal(); });
       document.getElementById('enableRemindersBtn').addEventListener('click', enableReminders);
       document.getElementById('addCustomReminderBtn').addEventListener('click', addCustomReminder);
-      document.getElementById('sendTestReminderBtn').addEventListener('click', sendTestReminder);
       document.getElementById('turnOffRemindersBtn').addEventListener('click', turnOffReminders);
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -5069,6 +5052,15 @@
       const el = document.getElementById('notifContextBanner');
       if (el) el.hidden = true;
     }
+    function cleanNotifText(title, body) {
+      const strip = v => String(v || '').replace(/[\u2190-\u2BFF\u{1F000}-\u{1FAFF}\uFE0F\u200D\u23F0]/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
+      let b = String(body || '').trim();
+      const m = b.match(/^reminder:\s*(.*)$/i);
+      if (m) b = m[1].trim();
+      const t = strip(title);
+      if (b && t && (strip(b) === t || t.includes(strip(b)) || strip(b).includes(t))) b = '';
+      return b;
+    }
     function showNotifContextBanner(kind, title, body) {
       let el = document.getElementById('notifContextBanner');
       if (!el) {
@@ -5108,7 +5100,7 @@
       const kind = String(info.kind || '').toLowerCase();
       const id = String(info.itemId || info.id || '');
       const title = String(info.title || '');
-      const body = String(info.body || '');
+      const body = cleanNotifText(title, String(info.body || ''));
       showNotifContextBanner(kind, title, body);
       try {
         if (kind === 'reminder') {
