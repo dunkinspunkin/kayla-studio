@@ -624,6 +624,36 @@
     html[data-theme="dark"] #avatarStage { box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5); }
 
   </style>
+  <style id="notifContextStyles">
+    /* Notification tap context banner + highlight (auto-save alerts and tap context) */
+    #notifContextBanner {
+      position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 10px);
+      z-index: 10000; max-width: 440px; margin: 0 auto;
+      display: flex; align-items: flex-start; gap: 10px;
+      background: #ffffff; color: inherit; border: 2px solid #D9467A; border-radius: 20px;
+      padding: 12px 12px 12px 14px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+      animation: notifBannerIn 0.25s ease-out;
+    }
+    #notifContextBanner[hidden] { display: none; }
+    #notifContextBanner .ncb-icon {
+      flex: 0 0 auto; width: 34px; height: 34px; border-radius: 12px; background: rgba(217,70,122,0.10);
+      display: flex; align-items: center; justify-content: center; font-size: 17px;
+    }
+    #notifContextBanner .ncb-text { flex: 1 1 auto; min-width: 0; }
+    #notifContextBanner .ncb-label { font-size: 10px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: #D9467A; }
+    #notifContextBanner .ncb-title { font-size: 13px; font-weight: 800; line-height: 1.3; margin-top: 1px; overflow-wrap: anywhere; }
+    #notifContextBanner .ncb-body { font-size: 12px; font-weight: 600; line-height: 1.35; margin-top: 2px; opacity: 0.8; overflow-wrap: anywhere; }
+    #notifContextBanner .ncb-close {
+      flex: 0 0 auto; border: 0; border-radius: 999px; padding: 6px 10px; font-size: 11px; font-weight: 800;
+      background: rgba(217,70,122,0.10); color: #D9467A; cursor: pointer;
+    }
+    html[data-theme="dark"] #notifContextBanner { background: #2A1B2E; color: #FDF2F8; border-color: #F9A8D4; }
+    html[data-theme="dark"] #notifContextBanner .ncb-label,
+    html[data-theme="dark"] #notifContextBanner .ncb-close { color: #F9A8D4; }
+    .notif-flash { animation: notifFlashPulse 1.1s ease-in-out 3; border-radius: 18px; }
+    @keyframes notifBannerIn { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes notifFlashPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(0, 0, 0, 0); } 50% { box-shadow: 0 0 0 4px #D9467A; } }
+  </style>
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -891,10 +921,8 @@
             <button id="addCustomReminderBtn" type="button" class="px-5 py-2 rounded-xl bg-tealcourt text-white font-bold text-xs shadow-sm tap-spring">Add</button>
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="saveReminderTimesBtn" type="button" class="py-3 rounded-2xl bg-cream border border-sage text-tealdark font-bold text-xs tap-spring">Save Times</button>
-          <button id="sendTestReminderBtn" type="button" class="py-3 rounded-2xl bg-sage text-tealdark font-bold text-xs tap-spring">Send Test Notification</button>
-        </div>
+        <p id="reminderAutoSaveStatus" class="text-[11px] font-bold text-charcoal/55 text-center" aria-live="polite">Changes save automatically</p>
+        <button id="sendTestReminderBtn" type="button" class="w-full py-3 rounded-2xl bg-sage text-tealdark font-bold text-xs tap-spring">Send Test Notification</button>
         <p id="remindersMessage" class="hidden rounded-xl px-2.5 py-2 text-[11px] font-bold text-center"></p>
         <button id="turnOffRemindersBtn" type="button" class="hidden w-full py-2.5 rounded-2xl bg-white border border-softred/30 text-softred font-bold text-xs tap-spring">Turn Off Reminders</button>
       </div>
@@ -3376,6 +3404,53 @@
     }
     function escapeAttr(v) { return String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
 
+    // Auto-save (like iPhone Alarms): every time or switch change saves on this phone and syncs to the push server.
+    let autoSaveTimer = null;
+    let autoSaveResetTimer = null;
+    let autoSaveSeq = 0;
+    function setAutoSaveStatus(text, tone) {
+      const el = document.getElementById('reminderAutoSaveStatus');
+      if (!el) return;
+      el.textContent = text;
+      el.className = 'text-[11px] font-bold text-center ' + (tone === 'error' ? 'text-softred' : tone === 'ok' ? 'text-tealdark' : 'text-charcoal/55');
+    }
+    function autoSaveReminders() {
+      readReminderInputs();
+      saveReminderSettings();
+      setAutoSaveStatus('Saving...', 'idle');
+      if (autoSaveTimer) clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(runAutoSaveReminders, 250);
+    }
+    async function runAutoSaveReminders() {
+      autoSaveTimer = null;
+      const seq = ++autoSaveSeq;
+      readReminderInputs();
+      saveReminderSettings();
+      if (autoSaveResetTimer) { clearTimeout(autoSaveResetTimer); autoSaveResetTimer = null; }
+      let text = 'Saved';
+      let tone = 'ok';
+      if (reminderSettings.enabled) {
+        try {
+          const sub = await currentSubscription();
+          if (!sub) {
+            reminderSettings.enabled = false;
+            saveReminderSettings();
+            renderRemindersModal();
+            text = 'Saved on this phone. Tap Enable iPhone Reminders to get alerts again.';
+            tone = 'error';
+          } else {
+            const r = await syncSubscriptionToServer(sub);
+            if (!r.data.ok) throw new Error(r.data.error || ('server ' + r.status));
+          }
+        } catch (e) {
+          text = 'Saved on this phone. Could not reach the reminder server, it will sync when you are back online.';
+          tone = 'error';
+        }
+      }
+      if (seq !== autoSaveSeq) return;
+      setAutoSaveStatus(text, tone);
+      if (tone === 'ok') autoSaveResetTimer = setTimeout(() => { autoSaveResetTimer = null; setAutoSaveStatus('Changes save automatically', 'idle'); }, 2000);
+    }
     function renderRemindersModal() {
       const on = reminderSettings.enabled;
       const tip = document.getElementById('remindersStandaloneTip');
@@ -3408,11 +3483,13 @@
         if (it) it.enabled = cb.checked;
         saveReminderSettings();
         renderRemindersModal();
+        autoSaveReminders();
       }));
       document.querySelectorAll('[data-reminder-time]').forEach(inp => inp.addEventListener('change', () => {
         const it = reminderSettings.items.find(x => x.id === inp.dataset.reminderTime);
         if (it && /^\d{2}:\d{2}$/.test(inp.value)) it.time = inp.value;
         saveReminderSettings();
+        autoSaveReminders();
       }));
     }
     function readReminderInputs() {
@@ -3427,6 +3504,7 @@
     }
     function openRemindersModal() {
       clearRemindersMessage();
+      setAutoSaveStatus('Changes save automatically', 'idle');
       renderRemindersModal();
       document.getElementById('remindersModal').classList.remove('hidden');
     }
@@ -3583,7 +3661,6 @@
       document.getElementById('closeRemindersModal').addEventListener('click', closeRemindersModal);
       document.getElementById('remindersModal').addEventListener('click', (e) => { if (e.target.id === 'remindersModal') closeRemindersModal(); });
       document.getElementById('enableRemindersBtn').addEventListener('click', enableReminders);
-      document.getElementById('saveReminderTimesBtn').addEventListener('click', saveReminderTimes);
       document.getElementById('addCustomReminderBtn').addEventListener('click', addCustomReminder);
       document.getElementById('sendTestReminderBtn').addEventListener('click', sendTestReminder);
       document.getElementById('turnOffRemindersBtn').addEventListener('click', turnOffReminders);
@@ -4981,6 +5058,102 @@
       });
     }
 
+  </script>
+  <script>
+    // =========================================================================
+    // NOTIFICATION TAP CONTEXT: show what the tapped notification was for and open the right section
+    // =========================================================================
+    const NOTIF_KIND_LABELS = { goal: 'Daily goal reminder', reminder: 'Reminder', live: 'TikTok Live alert', birthday: 'Birthday message', test: 'Test notification' };
+    function notifCssEscape(v) { return String(v).replace(/["\\]/g, '\\$&'); }
+    function hideNotifContextBanner() {
+      const el = document.getElementById('notifContextBanner');
+      if (el) el.hidden = true;
+    }
+    function showNotifContextBanner(kind, title, body) {
+      let el = document.getElementById('notifContextBanner');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'notifContextBanner';
+        el.setAttribute('role', 'status');
+        el.setAttribute('aria-live', 'polite');
+        el.innerHTML = '<span class="ncb-icon" aria-hidden="true">🔔</span>' +
+          '<div class="ncb-text"><div class="ncb-label" id="notifContextLabel"></div><div class="ncb-title" id="notifContextTitle"></div><div class="ncb-body" id="notifContextBody"></div></div>' +
+          '<button type="button" class="ncb-close" id="notifContextDismiss" aria-label="Dismiss notification details">Dismiss</button>';
+        document.body.appendChild(el);
+        document.getElementById('notifContextDismiss').addEventListener('click', hideNotifContextBanner);
+      }
+      document.getElementById('notifContextLabel').textContent = NOTIF_KIND_LABELS[kind] || 'Notification';
+      document.getElementById('notifContextTitle').textContent = title || 'Notification';
+      const bodyEl = document.getElementById('notifContextBody');
+      bodyEl.textContent = body || '';
+      bodyEl.style.display = body ? '' : 'none';
+      el.hidden = false;
+    }
+    function notifFlash(target, scroll) {
+      if (!target) return;
+      const box = target.closest ? (target.closest('.flex.items-center') && target.tagName === 'INPUT' ? target.closest('.flex.items-center') : target) : target;
+      if (scroll !== false) { try { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
+      box.classList.remove('notif-flash');
+      void box.offsetWidth;
+      box.classList.add('notif-flash');
+      setTimeout(() => box.classList.remove('notif-flash'), 3600);
+    }
+    function findDailyGoalsCard() {
+      const heads = Array.from(document.querySelectorAll('h2'));
+      const h = heads.find(x => (x.textContent || '').trim() === 'Daily Goals');
+      return h ? h.closest('section') : null;
+    }
+    function handleNotifTap(info) {
+      if (!info) return;
+      const kind = String(info.kind || '').toLowerCase();
+      const id = String(info.itemId || info.id || '');
+      const title = String(info.title || '');
+      const body = String(info.body || '');
+      showNotifContextBanner(kind, title, body);
+      try {
+        if (kind === 'reminder') {
+        activeTab = 'reminders';
+        render();
+        if (id.indexOf('plan_') === 0) notifFlash(document.querySelector('[data-life-toggle="' + notifCssEscape(id.slice(5)) + '"]'));
+        else notifFlash(document.getElementById('remindersBtn'));
+      } else if (kind === 'goal') {
+        activeTab = 'today';
+        render();
+        const card = findDailyGoalsCard();
+        if (card) { try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} notifFlash(card, false); }
+      } else if (kind === 'live') {
+        activeTab = 'today';
+        render();
+        const card = document.getElementById('liveSellingCard');
+        if (card) { try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} notifFlash(card, false); }
+      } else {
+        activeTab = 'today';
+        render();
+        window.scrollTo(0, 0);
+      }
+      } catch (e) {}
+    }
+    function readNotifFromUrl() {
+      try {
+        const p = new URLSearchParams(location.search);
+        if (p.get('notif') !== '1') return;
+        const info = { kind: p.get('kind') || '', itemId: p.get('id') || '', title: p.get('title') || '', body: p.get('body') || '' };
+        ['notif', 'kind', 'id', 'title', 'body'].forEach(k => p.delete(k));
+        const qs = p.toString();
+        history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+        setTimeout(() => handleNotifTap(info), 60);
+      } catch (e) {}
+    }
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', (event) => {
+        const d = event && event.data;
+        if (!d || d.type !== 'NOTIF_CLICK') return;
+        handleNotifTap({ kind: d.kind, itemId: d.itemId, title: d.title, body: d.body });
+      });
+    }
+    // Run after the app has booted (boot runs on window load) so the right tab is rendered.
+    if (document.readyState === 'complete') setTimeout(readNotifFromUrl, 0);
+    else window.addEventListener('load', () => setTimeout(readNotifFromUrl, 80));
   </script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 // Service worker for "Kayla's Daily Routine": seamless auto-updates + Web Push notifications.
-const SW_VERSION = 'v20261223-175500';
+const SW_VERSION = 'v20261223-182500';
 const CACHE_NAME = 'kayla-studio-shell-' + SW_VERSION;
 const SHELL_ASSETS = [
   './',
@@ -75,7 +75,7 @@ self.addEventListener('push', (event) => {
     icon: './icon-192.png',
     badge: './favicon.png',
     tag: data.tag || 'kayla-studio',
-    data: { url: data.url || './' },
+    data: { url: data.url || './', kind: data.kind || '', itemId: data.itemId || '', title: title, body: data.body || '' },
   };
   event.waitUntil(
     self.registration.showNotification(title, options).then(() =>
@@ -91,12 +91,19 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = new URL((event.notification.data && event.notification.data.url) || './', self.registration.scope).href;
+  const nd = event.notification.data || {};
+  const target = new URL(nd.url || './', self.registration.scope).href;
+  const info = { type: 'NOTIF_CLICK', kind: nd.kind || '', itemId: nd.itemId || '', title: nd.title || event.notification.title || '', body: nd.body || event.notification.body || '' };
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const client of list) {
-        if (client.url.startsWith(self.registration.scope) && 'focus' in client) return client.focus();
+        if (client.url.startsWith(self.registration.scope) && 'focus' in client) {
+          // App already open: focus it and tell it which notification was tapped.
+          try { client.postMessage(info); } catch (e) {}
+          return client.focus();
+        }
       }
+      // Cold launch (common on iPhone): open the app with the notification details in the URL.
       if (self.clients.openWindow) return self.clients.openWindow(target);
     }),
   );
