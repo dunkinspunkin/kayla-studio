@@ -2194,6 +2194,146 @@
     // =========================================================================
     // RENDERING VIEWS
     // =========================================================================
+    // =========================================================================
+    // DAILY GOAL REMINDERS: optional time per goal, 10-minute heads-up + on-time push
+    // Times are stored by goal name in state.goalReminderTimes so they repeat every day.
+    // =========================================================================
+    let goalReminderEditIdx = null; // index of the goal row whose reminder editor is open
+    const GOAL_TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+    function goalReminderMap() {
+      if (!state.goalReminderTimes || typeof state.goalReminderTimes !== 'object' || Array.isArray(state.goalReminderTimes)) state.goalReminderTimes = {};
+      return state.goalReminderTimes;
+    }
+    function getGoalReminderTime(label) {
+      const t = goalReminderMap()[String(label || '').trim()];
+      return typeof t === 'string' && GOAL_TIME_RE.test(t) ? t : '';
+    }
+    function setGoalReminderTime(label, time) {
+      const key = String(label || '').trim();
+      if (!key) return;
+      const map = goalReminderMap();
+      if (typeof time === 'string' && GOAL_TIME_RE.test(time)) map[key] = time;
+      else delete map[key];
+    }
+    function goalReminderId(label) {
+      const str = String(label || '').trim().toLowerCase();
+      let h = 5381;
+      for (let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0;
+      return ('goal_' + h.toString(36)).slice(0, 40);
+    }
+    function formatGoalTime12(t) {
+      const [h, m] = t.split(':').map(Number);
+      return ((h % 12) || 12) + ':' + String(m).padStart(2, '0') + ' ' + (h >= 12 ? 'PM' : 'AM');
+    }
+    function goalReminderControlHtml(g, idx) {
+      const t = getGoalReminderTime(g.label);
+      const name = escapeHtml(g.label);
+      if (t) {
+        return '<button type="button" data-goal-remind="' + idx + '" class="goal-remind-btn tap-spring shrink-0 self-center inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-tealcourt/15 border border-tealcourt/35 text-tealdark text-[11px] font-extrabold whitespace-nowrap" aria-label="Reminder at ' + formatGoalTime12(t) + ' for ' + name + '. Tap to change or remove." title="Tap to change or remove reminder">🔔 ' + formatGoalTime12(t) + '</button>';
+      }
+      return '<button type="button" data-goal-remind="' + idx + '" class="goal-remind-btn tap-spring shrink-0 self-center w-9 h-9 rounded-full bg-white border border-sage text-charcoal/55 text-sm flex items-center justify-center" aria-label="Add a reminder time for ' + name + '" title="Add reminder time">🔔</button>';
+    }
+    function goalReminderEditorHtml(g, idx) {
+      if (goalReminderEditIdx !== idx) return '';
+      const t = getGoalReminderTime(g.label);
+      return '<div class="goal-remind-editor rounded-2xl border border-tealcourt/30 bg-sage/40 px-3 py-2.5 space-y-1.5">' +
+        '<label class="block text-[11px] font-extrabold text-charcoal" for="goalRemindInput' + idx + '">🔔 Reminder time for "' + escapeHtml(g.label) + '"</label>' +
+        '<div class="flex items-center gap-2">' +
+          '<input type="time" id="goalRemindInput' + idx + '" data-goal-remind-input="' + idx + '" value="' + t + '" class="goal-remind-input flex-1 min-w-0 px-3 py-2 rounded-xl border border-sage bg-white text-sm font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />' +
+          (t ? '<button type="button" data-goal-remind-clear="' + idx + '" class="goal-remind-clear tap-spring shrink-0 px-3 py-2 rounded-xl bg-white border border-sage text-softred text-[11px] font-extrabold">× Remove</button>' : '') +
+          '<button type="button" data-goal-remind-done="' + idx + '" class="goal-remind-done tap-spring shrink-0 px-3 py-2 rounded-xl bg-tealcourt text-white text-[11px] font-extrabold">Done</button>' +
+        '</div>' +
+        '<p class="text-[10px] font-semibold text-charcoal/60">Optional. Saves automatically and alerts 10 min before, then at this time.</p>' +
+      '</div>';
+    }
+    function bindGoalReminderEvents() {
+      const goals = () => getTodayData().goals || [];
+      document.querySelectorAll('.goal-remind-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (isBirthday()) { birthdayLockedNotice(); return; }
+          const idx = Number(btn.dataset.goalRemind);
+          goalReminderEditIdx = goalReminderEditIdx === idx ? null : idx;
+          render();
+          const inp = document.querySelector('.goal-remind-input');
+          if (inp && !inp.value) { try { inp.focus(); } catch (err) {} }
+        });
+      });
+      document.querySelectorAll('.goal-remind-input').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const g = goals()[Number(inp.dataset.goalRemindInput)];
+          if (!g) return;
+          const v = inp.value;
+          if (!GOAL_TIME_RE.test(v || '')) return;
+          setGoalReminderTime(g.label, v);
+          saveState();
+          showToast('Reminder set: ' + g.label + ' at ' + formatGoalTime12(v) + ' (alerts 10 min before)');
+          render();
+        });
+      });
+      document.querySelectorAll('.goal-remind-clear').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const g = goals()[Number(btn.dataset.goalRemindClear)];
+          if (!g) return;
+          setGoalReminderTime(g.label, '');
+          saveState();
+          showToast('Reminder removed for ' + g.label);
+          render();
+        });
+      });
+      document.querySelectorAll('.goal-remind-done').forEach(btn => {
+        btn.addEventListener('click', () => { goalReminderEditIdx = null; render(); });
+      });
+    }
+    // Day plan modal: optional reminder time under each goal.
+    function planGoalTimeHtml(i) {
+      const times = Array.isArray(dayPlanDraft.times) ? dayPlanDraft.times : [];
+      return '<div class="flex items-center gap-2 pl-8">' +
+        '<span class="text-[10px] font-bold text-charcoal/60 whitespace-nowrap">🔔 Reminder (optional)</span>' +
+        '<input type="time" data-plan-time="' + i + '" value="' + (times[i] || '') + '" aria-label="Optional reminder time for goal ' + (i + 1) + ' (alerts 10 min before)" class="plan-goal-time flex-1 min-w-0 px-2 py-1.5 rounded-xl border border-sage bg-white text-xs font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />' +
+        (times[i] ? '<button type="button" data-plan-time-clear="' + i + '" aria-label="Remove reminder time for goal ' + (i + 1) + '" class="plan-time-clear tap-spring w-7 h-7 shrink-0 rounded-full bg-cream border border-sage text-charcoal/60 text-xs font-black flex items-center justify-center">×</button>' : '') +
+      '</div>' +
+      '<p class="pl-8 text-[9px] font-semibold text-charcoal/45">Alerts 10 min before, then at this time.</p>';
+    }
+    function syncPlanDraftTimes() {
+      if (!dayPlanDraft) return;
+      if (!Array.isArray(dayPlanDraft.times)) dayPlanDraft.times = [];
+      if (!Array.isArray(dayPlanDraft.origLabels)) dayPlanDraft.origLabels = [];
+      while (dayPlanDraft.times.length < dayPlanDraft.goals.length) dayPlanDraft.times.push('');
+      while (dayPlanDraft.origLabels.length < dayPlanDraft.goals.length) dayPlanDraft.origLabels.push('');
+      dayPlanDraft.times.length = dayPlanDraft.goals.length;
+      dayPlanDraft.origLabels.length = dayPlanDraft.goals.length;
+    }
+    function commitDayPlanGoalReminders() {
+      if (!dayPlanDraft) return;
+      syncPlanDraftTimes();
+      const kept = [];
+      dayPlanDraft.goals.forEach((g, i) => {
+        const label = String(g).trim();
+        if (label) kept.push({ label, time: dayPlanDraft.times[i] || '', orig: String(dayPlanDraft.origLabels[i] || '').trim() });
+      });
+      const keptLabels = new Set(kept.map(k => k.label));
+      kept.forEach(k => { if (k.orig && k.orig !== k.label && !keptLabels.has(k.orig)) delete goalReminderMap()[k.orig]; });
+      kept.forEach(k => setGoalReminderTime(k.label, k.time));
+    }
+    function goalReminderPayload() {
+      let goals = [];
+      try { goals = getTodayData().goals || []; } catch (e) { return []; }
+      const today = getTodayKey();
+      const out = [];
+      const seen = new Set();
+      goals.forEach(g => {
+        if (!g) return;
+        const t = getGoalReminderTime(g.label);
+        if (!t) return;
+        const id = goalReminderId(g.label);
+        if (seen.has(id)) return;
+        seen.add(id);
+        out.push({ id, label: String(g.label).trim().slice(0, 80), time: t, completedDate: g.done ? today : '' });
+      });
+      return out.slice(0, 25);
+    }
+
     function render() {
       const main = document.getElementById('mainContent');
       const dateBadge = document.getElementById('headerDateBadge');
@@ -2214,6 +2354,7 @@
         main.innerHTML = renderTodayView();
         startAvatarLoop();
         bindTodayEvents();
+        bindGoalReminderEvents();
         bindWorkoutEvents();
         bindCreatorEvents();
         bindBadgeButtons();
@@ -2362,10 +2503,16 @@
                 <button type="button" id="restDayPlanBtn" class="tap-spring px-3.5 py-1.5 rounded-full bg-tealcourt text-white text-[11px] font-extrabold shadow-sm">Plan Goals</button>
               </div>` : ''}
             ${todayData.goals.map((g, idx) => `
-              <button data-goal-idx="${idx}" class="goal-btn tap-spring w-full flex items-center justify-between gap-2 p-3 rounded-2xl border text-left ${g.done ? 'bg-ball/20 border-ball text-charcoal' : 'bg-cream border-sage text-charcoal'}">
+            <div class="goal-row space-y-1.5" data-goal-row="${idx}">
+              <div class="flex items-stretch gap-1.5">
+              <button data-goal-idx="${idx}" class="goal-btn tap-spring flex-1 min-w-0 flex items-center justify-between gap-2 p-3 rounded-2xl border text-left ${g.done ? 'bg-ball/20 border-ball text-charcoal' : 'bg-cream border-sage text-charcoal'}">
                 <span class="flex items-center gap-2.5 min-w-0">${pillarIconHtml(g.label, 26)}<span class="text-xs font-bold ${g.done ? 'line-through opacity-70' : ''}">${escapeHtml(g.label)}</span></span>
                 <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-black ${g.done ? 'bg-tealcourt text-white' : 'bg-white border border-sage text-transparent'}">✓</span>
               </button>
+              ${goalReminderControlHtml(g, idx)}
+              </div>
+              ${goalReminderEditorHtml(g, idx)}
+            </div>
             `).join('')}
           </div>
         </section>
@@ -2960,16 +3107,33 @@
     function renderDayPlanGoals() {
       const list = document.getElementById('dayPlanGoalsList');
       list.innerHTML = (dayPlanDraft.goals.length ? '' : '<p id="dayPlanRestNote" class="rounded-2xl border border-dashed border-tealcourt/40 bg-sage/30 px-3 py-3 text-center text-xs font-bold text-charcoal/65">Rest day (no daily goals planned)</p>') + dayPlanDraft.goals.map((g, i) => `
-        <div class="flex items-center gap-2">
+        <div class="space-y-1 rounded-2xl"><div class="flex items-center gap-2">
           <span class="w-6 h-6 shrink-0 rounded-full bg-ball/40 text-charcoal text-[10px] font-black flex items-center justify-center">${i + 1}</span>
           <input type="text" data-plan-goal="${i}" value="${escapeHtml(g)}" placeholder="Goal ${i + 1}" class="plan-goal-input flex-1 min-w-0 px-3 py-2 rounded-2xl border border-sage bg-cream text-sm font-medium focus:outline-none focus:ring-2 focus:ring-tealcourt" />
           <button type="button" data-plan-remove="${i}" aria-label="Remove goal ${i + 1}" class="plan-remove-btn tap-spring w-7 h-7 shrink-0 rounded-full bg-cream border border-sage text-charcoal/50 text-xs font-black flex items-center justify-center ">×</button>
+        </div>
+        ${planGoalTimeHtml(i)}
         </div>`).join('');
+      syncPlanDraftTimes();
+      list.querySelectorAll('.plan-goal-time').forEach(inp => {
+        const onTime = () => { syncPlanDraftTimes(); dayPlanDraft.times[Number(inp.dataset.planTime)] = GOAL_TIME_RE.test(inp.value || '') ? inp.value : ''; };
+        inp.addEventListener('input', onTime);
+        inp.addEventListener('change', () => { onTime(); renderDayPlanGoals(); });
+      });
+      list.querySelectorAll('.plan-time-clear').forEach(b => b.addEventListener('click', () => {
+        syncPlanDraftTimes();
+        dayPlanDraft.times[Number(b.dataset.planTimeClear)] = '';
+        renderDayPlanGoals();
+      }));
       list.querySelectorAll('.plan-goal-input').forEach(inp => inp.addEventListener('input', () => {
         dayPlanDraft.goals[Number(inp.dataset.planGoal)] = inp.value;
         renderDayPlanSuggestions();
       }));
       list.querySelectorAll('.plan-remove-btn').forEach(b => b.addEventListener('click', () => {
+        syncPlanDraftTimes();
+        const rmIdx = Number(b.dataset.planRemove);
+        dayPlanDraft.times.splice(rmIdx, 1);
+        dayPlanDraft.origLabels.splice(rmIdx, 1);
         dayPlanDraft.goals.splice(Number(b.dataset.planRemove), 1);
         renderDayPlanGoals();
       }));
@@ -3016,6 +3180,8 @@
       else if (key === getTodayKey() && state.days[key] && Array.isArray(state.days[key].goals)) goals = state.days[key].goals.map(g => g.label);
       else goals = defaultGoalLabels();
       dayPlanDraft = { goals, waterTarget: getWaterTarget(key), kcalTarget: plan && Number(plan.kcalTarget) > 0 ? Number(plan.kcalTarget) : '' };
+      dayPlanDraft.times = goals.map(g => getGoalReminderTime(g));
+      dayPlanDraft.origLabels = goals.map(g => String(g).trim());
       const isToday = key === getTodayKey();
       document.getElementById('dayPlanTitle').textContent = (plan ? 'Edit Plan for ' : 'Plan Goals for ') + (isToday ? 'Today' : planDateLabel(key));
       const kcalInput = document.getElementById('dayPlanKcalInput');
@@ -3043,6 +3209,7 @@
         const kcalRaw = document.getElementById('dayPlanKcalInput').value.trim();
         const kcal = kcalRaw === '' ? null : Math.round(Number(kcalRaw));
         if (kcal !== null && !(kcal >= 500 && kcal <= 6000)) { showToast('Calorie target should be 500-6,000'); return; }
+        commitDayPlanGoalReminders();
         if (!state.dayPlans) state.dayPlans = {};
         state.dayPlans[dayPlanKey] = { goals, kcalTarget: kcal };
         if (dayPlanKey === getTodayKey()) getTodayData();
@@ -3237,7 +3404,7 @@
       try {
         const sub = await currentSubscription();
         if (!sub) return;
-        const sig = JSON.stringify(reminderPayload()) + '|' + JSON.stringify(liveSessionsPayload()) + '|' + tzOffsetEastMin();
+        const sig = JSON.stringify(reminderPayload()) + '|' + JSON.stringify(goalReminderPayload()) + '|' + JSON.stringify(liveSessionsPayload()) + '|' + tzOffsetEastMin();
         if (!force && sig === lastPushSyncSig) return;
         const r = await syncSubscriptionToServer(sub);
         if (r.data && r.data.ok) lastPushSyncSig = sig;
@@ -3527,6 +3694,7 @@
         deviceId: reminderSettings.deviceId,
         subscription: sub.toJSON(),
         reminders: reminderPayload(),
+        goalReminders: goalReminderPayload(),
         liveSessions: liveSessionsPayload(),
         tzOffsetMin: tzOffsetEastMin(),
       });
