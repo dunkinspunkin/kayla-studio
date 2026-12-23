@@ -1131,25 +1131,25 @@
           return {
             badge: 'Take It Easy',
             badgeClass: 'bg-peach/20 text-[#B85D1E]',
-            nudge: 'Ready to start your day? You’ve got this! 💛',
+            nudge: 'Hey, rough day? Take it easy, we\'ll pick back up.',
           };
         case 'proud':
           return {
-            badge: 'Proud of You! 🌟',
+            badge: 'So Proud! 🌟',
             badgeClass: 'bg-ball/35 text-charcoal',
-            nudge: 'Look at you go, Kayla! So proud of your progress! 🌟',
+            nudge: 'Yaaay, look at you go, Kayla! Keep it up!',
           };
         case 'neutral':
           return {
-            badge: 'Ready to Create',
+            badge: "Let's Go!",
             badgeClass: 'bg-sage text-tealdark',
-            nudge: 'Ready to shine today, Kayla? Plan your goals, content, and lives!',
+            nudge: "Halloooo! Let's get your goals and plans started.",
           };
         case 'happy':
           return {
-            badge: 'Cheering! ⭐',
+            badge: 'On Fire! ⭐',
             badgeClass: 'bg-ballbright text-charcoal cheering-badge',
-            nudge: 'Woohoo! Champion energy today! 🏆',
+            nudge: "Wooo, you're crushing it today!",
           };
       }
     }
@@ -1158,10 +1158,10 @@
     // 24FPS ANIMATED WEBP TENNIS AVATAR RENDERER
     // =========================================================================
     const AVATAR_SRCS = {
-      sad: './avatars/kayla-sad.webp?v=20261224-021000',
-      proud: './avatars/kayla-proud.webp?v=20261224-021000',
-      neutral: './avatars/kayla-neutral.webp?v=20261224-021000',
-      happy: './avatars/kayla-happy.webp?v=20261224-021000',
+      sad: './avatars/kayla-sad.webp?v=20261224-024000',
+      proud: './avatars/kayla-proud.webp?v=20261224-024000',
+      neutral: './avatars/kayla-neutral.webp?v=20261224-024000',
+      happy: './avatars/kayla-happy.webp?v=20261224-024000',
     };
     const AVATAR_MODES = ['sad', 'proud', 'neutral', 'happy'];
 
@@ -2420,7 +2420,7 @@
         <!-- Creator Card -->
         <section class="creator-hero relative overflow-hidden rounded-[28px] bg-white border border-sage shadow-sm p-4 court-pattern">
           <div class="creator-strip">
-            <span class="ts-label flex items-center gap-1.5"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.2 5.6 6 .5-4.6 3.9 1.4 5.9L12 15.3l-5 3.1 1.4-5.9L3.8 8.6l6-.5z" fill="#fff"/></svg> Creator Card</span>
+            <span class="ts-label flex items-center gap-1.5"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.2 5.6 6 .5-4.6 3.9 1.4 5.9L12 15.3l-5 3.1 1.4-5.9L3.8 8.6l6-.5z" fill="#fff"/></svg> Tiktoker</span>
           </div>
           <div class="flex items-center justify-between mb-1">
             <span id="avatarStateBadge" class="px-3 py-1 rounded-full text-[11px] font-extrabold tracking-wide ${meta.badgeClass}">
@@ -4669,9 +4669,10 @@
           '</div>' +
           '<div class="rounded-2xl bg-cream/90 border border-sage p-3 space-y-2">' +
             '<div class="flex items-center gap-2">' +
-              '<input type="text" maxlength="80" id="contentTitleInput" value="' + escapeHtml(contentDraft.title) + '" placeholder="e.g., Morning skincare routine, Mia\'s favorite toy..." class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-sage bg-white text-xs font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />' +
+              '<input type="text" maxlength="80" id="contentTitleInput" value="' + escapeHtml(contentDraft.title) + '" placeholder="' + (contentDraft.tag ? 'Add a ' + escapeHtml(contentDraft.tag) + ' video idea...' : 'e.g., Morning skincare routine, Mia\'s favorite toy...') + '" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-sage bg-white text-xs font-bold text-charcoal focus:outline-none focus:ring-2 focus:ring-tealcourt" />' +
               '<button type="button" id="contentAddBtn" class="tap-spring shrink-0 px-3.5 py-2 rounded-xl bg-tealcourt text-white text-xs font-bold shadow-sm">Add</button>' +
             '</div>' +
+            '<p id="contentTagHint" class="text-[10px] font-extrabold px-0.5 ' + (contentDraft.tag ? 'text-tealcourt' : 'text-charcoal/55') + '">' + (contentDraft.tag ? 'Tagging next idea as: ' + escapeHtml(contentDraft.tag) : 'Tag for new idea:') + '</p>' +
             '<div class="flex flex-wrap gap-1.5" id="contentTagPills">' +
               CONTENT_TAGS.map(t => '<button type="button" data-content-tag="' + escapeHtml(t) + '" class="content-tag tap-spring px-2.5 py-1 rounded-full text-[10px] font-extrabold border ' + (contentDraft.tag === t ? 'bg-tealcourt text-white border-tealcourt' : 'bg-white text-charcoal/65 border-sage') + '">' + escapeHtml(t) + '</button>').join('') +
             '</div>' +
