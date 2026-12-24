@@ -1,10 +1,11 @@
 // Service worker for "Kayla's Daily Routine": seamless auto-updates + Web Push notifications.
-const SW_VERSION = 'v20261224-031000';
+const SW_VERSION = 'v20261224-133000';
 const CACHE_NAME = 'kayla-studio-shell-' + SW_VERSION;
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './icon-180.png',
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png',
@@ -13,9 +14,6 @@ const SHELL_ASSETS = [
   './avatars/kayla-happy.webp',
   './avatars/kayla-sad.webp',
   './avatars/kayla-proud.webp',
-  './avatars/icon-alen.png',
-  './avatars/icon-mia.png',
-  './avatars/icon-coby.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -38,7 +36,6 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  // Never cache cross-origin requests
   if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith('/sw.js')) return;
 
@@ -46,7 +43,6 @@ self.addEventListener('fetch', (event) => {
   const isStaticAsset = /\.(webmanifest|png|webp|jpg|jpeg|svg|ico)$/i.test(url.pathname);
   if (!isNav && !isStaticAsset) return;
 
-  // Network-first: always pull fresh deployed updates when online; fall back to cache offline.
   event.respondWith(
     fetch(req)
       .then((res) => {
@@ -69,7 +65,7 @@ self.addEventListener('push', (event) => {
       data = { body: event.data.text() };
     }
   }
-  const title = data.title || "Kayla's Daily Routine";
+  const title = data.title || "Kayla's Studio";
   const options = {
     body: data.body || '',
     icon: './icon-192.png',
@@ -79,7 +75,6 @@ self.addEventListener('push', (event) => {
   };
   event.waitUntil(
     self.registration.showNotification(title, options).then(() =>
-      // Tell any open app windows so they can react (in-app chime).
       self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
         for (const client of list) {
           try { client.postMessage({ type: 'PUSH_RECEIVED', title, body: options.body, tag: options.tag }); } catch (e) {}
@@ -98,12 +93,10 @@ self.addEventListener('notificationclick', (event) => {
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const client of list) {
         if (client.url.startsWith(self.registration.scope) && 'focus' in client) {
-          // App already open: focus it and tell it which notification was tapped.
           try { client.postMessage(info); } catch (e) {}
           return client.focus();
         }
       }
-      // Cold launch (common on iPhone): open the app with the notification details in the URL.
       if (self.clients.openWindow) return self.clients.openWindow(target);
     }),
   );
