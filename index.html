@@ -417,6 +417,25 @@
       .bg-confetti { animation: none; opacity: 0.7; top: auto; }
     }
 
+  
+    /* ===== Christmas greeting card (Home Screen first launch + Settings) ===== */
+    .xmas-overlay { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)); background: rgba(30, 12, 16, 0.5); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
+    .xmas-overlay.hidden { display: none !important; }
+    .xmas-card { position: relative; width: 100%; max-width: 360px; max-height: 86vh; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; background: var(--card); color: var(--ink); border: 1.5px solid rgba(201, 162, 39, 0.55); border-radius: 28px; padding: 26px 22px 22px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28); text-align: center; }
+    .xmas-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 6px; background: linear-gradient(90deg, #B4232F, #D9A93A, #1F7A4D, #D9A93A, #B4232F); }
+    .xmas-close { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; background: rgba(180, 35, 47, 0.08); color: #8A1C26; }
+    .xmas-ornament { width: 54px; height: 54px; margin: 4px auto 10px; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #C9962B; background: radial-gradient(circle at 50% 40%, rgba(217, 169, 58, 0.28), rgba(180, 35, 47, 0.10)); border: 1.5px solid rgba(201, 162, 39, 0.5); }
+    .xmas-pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #9E1F2B; background: rgba(180, 35, 47, 0.09); border: 1px solid rgba(180, 35, 47, 0.22); }
+    html[data-theme="dark"] .xmas-pill { color: #FFB3BA; background: rgba(255, 120, 130, 0.14); border-color: rgba(255, 140, 150, 0.3); }
+    .xmas-title { margin: 10px 0 12px; font-size: 22px; line-height: 1.2; font-weight: 900; letter-spacing: -0.01em; }
+    .xmas-body { text-align: left; font-size: 15px; line-height: 1.65; font-weight: 500; }
+    .xmas-body p { margin: 0 0 10px; }
+    .xmas-sign { margin: 6px 0 16px; text-align: right; font-size: 15px; font-weight: 800; font-style: italic; color: #9E1F2B; }
+    html[data-theme="dark"] .xmas-sign { color: #F1C46A; }
+    html[data-theme="dark"] .xmas-ornament { color: #F1C46A; }
+    .xmas-cta { width: 100%; padding: 13px 16px; border-radius: 16px; font-size: 14px; font-weight: 800; color: #FFFFFF; background: linear-gradient(90deg, #B4232F, #C9434C); box-shadow: 0 8px 18px rgba(180, 35, 47, 0.28); }
+    html[data-theme="dark"] .xmas-cta { color: #1A0F12; background: linear-gradient(90deg, #F08A92, #F1C46A); box-shadow: none; }
+    html[data-theme="dark"] .xmas-card { border-color: rgba(241, 196, 106, 0.35); }
   </style>
 
   <style>
@@ -1577,6 +1596,7 @@
         '<div class="switch-row"><div class="sr-label">Meal &amp; Calorie Tracker</div>' + switchHtml('settingsHealthSw', state.healthEnabled, 'Meal and Calorie Tracker') + '</div>' +
         '<div class="set-notif" id="settingsNotifications"></div>' +
         '<div class="set-actions">' +
+        '<button type="button" class="btn ghost block tap" id="openXmasCardBtn">Christmas Card</button>' +
         '<button type="button" class="btn danger block tap" id="resetDataBtn">Reset all data</button>' +
         '</div>';
       openSheet('Settings', body, {
@@ -1807,6 +1827,62 @@
     }
     boot();
   })();
+  </script>
+
+  <!-- Christmas greeting card -->
+  <div id="xmasCardModal" class="xmas-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="xmasCardTitle">
+    <div class="xmas-card">
+      <button id="xmasCardClose" type="button" class="xmas-close" aria-label="Close Christmas card">&#10005;</button>
+      <div class="xmas-ornament" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.2l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.1l-5.9 3.2 1.3-6.6L2.5 9.1l6.6-.8z" fill="currentColor"/></svg></div>
+      <p class="xmas-pill">Christmas 2026</p>
+      <h2 id="xmasCardTitle" class="xmas-title">Merry Christmas!!</h2>
+      <div class="xmas-body">
+        <p>Merry Christmas!! I just want to say that I'm so happy for where you are right now and I miss you so much. Things have been different since you moved out. I love you, and I'm so proud of who you've become, not just as my older sister, but as a mother to the cutest baby girl, Mia.</p>
+      </div>
+      <p class="xmas-sign">Love, Kismet</p>
+      <button id="xmasCardContinue" type="button" class="xmas-cta">Continue to App</button>
+    </div>
+  </div>
+
+  <script>
+    // ===== Christmas greeting card: auto-show once on Home Screen launch, re-open from Settings =====
+    (function () {
+      var XMAS_SEEN_KEY = 'kayla_studio_xmas_card_seen_v1';
+      function isStandalonePwa() { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
+      function xmasModal() { return document.getElementById('xmasCardModal'); }
+      function openXmasCard() {
+        var m = xmasModal();
+        if (!m) return;
+        if (typeof closeSheet === 'function') closeSheet();
+        m.classList.remove('hidden');
+        var c = m.querySelector('.xmas-card');
+        if (c) c.scrollTop = 0;
+      }
+      function closeXmasCard() {
+        var m = xmasModal();
+        if (!m || m.classList.contains('hidden')) return;
+        m.classList.add('hidden');
+        try { localStorage.setItem(XMAS_SEEN_KEY, '1'); } catch (e) {}
+        
+      }
+      function initXmasCard() {
+        var m = xmasModal();
+        if (!m) return;
+        document.getElementById('xmasCardClose').addEventListener('click', closeXmasCard);
+        document.getElementById('xmasCardContinue').addEventListener('click', closeXmasCard);
+        m.addEventListener('click', function (e) { if (e.target === m) closeXmasCard(); });
+        document.addEventListener('click', function (e) {
+          var b = e.target && e.target.closest ? e.target.closest('#openXmasCardBtn') : null;
+          if (b) { e.preventDefault(); openXmasCard(); }
+        });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeXmasCard(); });
+        if (!isStandalonePwa()) return;
+        var seen = false;
+        try { seen = localStorage.getItem(XMAS_SEEN_KEY) === '1'; } catch (e) {}
+        if (!seen) setTimeout(openXmasCard, 250);
+      }
+      if (document.readyState === 'complete') initXmasCard(); else window.addEventListener('load', initXmasCard);
+    })();
   </script>
 </body>
 </html>
