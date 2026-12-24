@@ -770,7 +770,7 @@
     function pushSupported() { return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window); }
 
     async function pushApi(path, body) {
-      var res = await fetch(PUSH_API_BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+      var res = await fetch(PUSH_API_BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}), keepalive: true });
       var data = {};
       try { data = await res.json(); } catch (e) {}
       return { status: res.status, data: data };
@@ -809,6 +809,18 @@
       if (!reg || !reg.pushManager) return null;
       return reg.pushManager.getSubscription();
     }
+    // Running Me-Time timer for the server, so a push can fire when it ends even if the app is closed or the phone is locked.
+    function buildMeTimeTimerPayload() {
+      var a = state.activeTimer;
+      if (a && typeof a === 'object' && a.sessionId && a.running && Number(a.endAt) > Date.now()) {
+        return {
+          id: String(a.sessionId).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40),
+          endAt: Number(a.endAt),
+          mins: Math.max(1, Math.min(180, Math.round((Number(a.durationSec) || 600) / 60))),
+        };
+      }
+      return null;
+    }
     async function syncSubscriptionToServer(sub) {
       return pushApi('/subscribe', {
         deviceId: reminderSettings.deviceId,
@@ -816,6 +828,7 @@
         reminders: buildPushRemindersPayload().reminders,
         goalReminders: buildPushRemindersPayload().goalReminders,
         liveSessions: buildPushRemindersPayload().liveSessions,
+        meTimeTimer: buildMeTimeTimerPayload(),
         tzOffsetMin: tzOffsetEastMin(),
       });
     }
@@ -830,6 +843,30 @@
           if (sub) await syncSubscriptionToServer(sub);
         } catch (e) {}
       }, 1000);
+    }
+    // Immediate sync (no debounce) so the server learns about Start, Resume, Pause, Reset and Finish right away.
+    async function syncPushNow() {
+      if (!reminderSettings.enabled) return;
+      if (pushSyncTimer) { clearTimeout(pushSyncTimer); pushSyncTimer = null; }
+      try {
+        var sub = await currentSubscription();
+        if (sub) await syncSubscriptionToServer(sub);
+      } catch (e) {}
+    }
+    function showMeTimeDoneNotification(sessionId, mins) {
+      try {
+        if (!('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
+        navigator.serviceWorker.getRegistration('./').then(function (reg) {
+          if (!reg) return;
+          return reg.showNotification('Me-Time complete', {
+            body: 'Your ' + mins + '-minute Me-Time is up. Hope you feel refreshed, Kayla!',
+            icon: './icon-192.png',
+            badge: './icon-192.png',
+            tag: 'kayla-studio-metime-' + sessionId,
+            data: { url: './' },
+          });
+        }).catch(function () {});
+      } catch (e) {}
     }
     var pushStatusText = '';
     var pushStatusErr = false;
@@ -1022,6 +1059,8 @@
       state.meTimeByDate[k] = Math.min(480, (Number(state.meTimeByDate[k]) || 0) + added);
       saveState();
       showToast('+' + added + 'm Me-Time');
+      showMeTimeDoneNotification(String(a.sessionId).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40), added);
+      syncPushNow();
       return true;
     }
     function checkTimerDone() {
@@ -1072,16 +1111,19 @@
         a.running = false;
         clearMtInterval();
         saveState();
+        syncPushNow();
       } else if (a) {
         var left = Math.max(1, Math.round(a.pausedRemainingSec || 0));
         a.endAt = Date.now() + left * 1000;
         a.running = true;
         saveState();
+        syncPushNow();
         ensureMtInterval();
       } else {
         var dur = mtMins * 60;
         state.activeTimer = { sessionId: newSessionId(), durationSec: dur, endAt: Date.now() + dur * 1000, running: true, pausedRemainingSec: dur, dateKey: getTodayKey() };
         saveState();
+        syncPushNow();
         ensureMtInterval();
       }
       mtRemaining = timerRemainingSec();
@@ -1091,6 +1133,7 @@
       clearMtInterval();
       state.activeTimer = null;
       saveState();
+      syncPushNow();
       mtRemaining = mtMins * 60;
       render();
     }
