@@ -415,6 +415,31 @@
     .nextup .nu-btn-row .nu-add { margin-top: 0; }
     .nu-add.ghost { background: rgba(255, 255, 255, 0.16); color: #fff; }
 
+    .rs-cats { margin: 8px 0 12px; }
+    #meTimeSummary .count-pill, #waterCard .count-pill { font-size: 13px; }
+
+    /* Me-Time compact card */
+    #meTimeCard { padding: 16px 14px 15px; border-radius: 22px; }
+    #meTimeCard .mt-row { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
+    #meTimeCard .mt-id { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex-shrink: 0; }
+    #meTimeCard .mt-id .nu-kicker { font-size: 10px; }
+    #meTimeCard .mt-pills { gap: 4px; }
+    #meTimeCard .mt-pill { font-size: 10.5px; padding: 3px 8px; }
+    #meTimeCard .mt-time { margin: 0 4px 0 auto; padding-left: 4px; text-align: left; font-size: 26px; line-height: 1; letter-spacing: -0.01em; flex-shrink: 0; }
+    #meTimeCard .mt-actions { margin: 0; gap: 5px; flex-shrink: 0; }
+    #meTimeCard .mt-btn { flex: none; height: 36px; padding: 0 12px; border-radius: 999px; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+    #meTimeCard .mt-btn.icon { width: 36px; padding: 0; }
+    #meTimeCard #mtStart { min-width: 64px; }
+    #meTimeCard .mt-btn svg { width: 16px; height: 16px; }
+    #meTimeCard .mt-dial-wrap { margin-top: 8px; }
+    #meTimeCard .mt-marker { display: none; }
+    #meTimeCard .mt-dial { padding: 0; gap: 6px; height: 32px; align-items: center; }
+    #meTimeCard .mt-pad { flex: 0 0 calc(50% - 26px); }
+    #meTimeCard .mt-tick { flex: 0 0 auto; flex-direction: row; gap: 0; min-width: 46px; height: 30px; padding: 0 11px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-size: 12.5px; transform: none; }
+    #meTimeCard .mt-tick i { display: none; }
+    #meTimeCard .mt-tick.on { color: #6B2F49; background: #fff; transform: none; box-shadow: 0 3px 8px rgba(40, 15, 28, 0.22); }
+    html[data-theme="dark"] #meTimeCard .mt-tick.on { color: #3A2230; background: #F6E2D6; }
+
     /* Me-Time spotlight */
     .mt-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: relative; z-index: 1; }
     .mt-pills { display: flex; gap: 6px; }
@@ -523,7 +548,7 @@
     var DAILY_REMINDER_DEFAULTS = [
       { id: 'morning', label: 'Morning', time: '08:30', enabled: true, body: 'Good morning, Kayla! Take a breath and pick your top priorities for today.' },
       { id: 'metime', label: 'Me-Time', time: '14:00', enabled: true, body: 'Time for a 10-minute guilt-free break just for you, Kayla.' },
-      { id: 'evening', label: 'Evening', time: '20:30', enabled: true, body: 'Wrap up your day, drop any loose thoughts in Brain Dump, and rest well.' },
+      { id: 'evening', label: 'Evening', time: '20:30', enabled: true, body: 'Wrap up your day, check tomorrow\'s plan, and rest well.' },
     ];
     var DEFAULT_SELF_CARE = [
       { id: 'sc_1', label: 'Hot coffee in peace', mins: 10 },
@@ -582,6 +607,8 @@
         healthByDate: {},
         customReminders: [],
         liveAlertsEnabled: true,
+        restock: [],
+        family: [],
       };
     }
 
@@ -603,6 +630,8 @@
           healthByDate: raw.healthByDate && typeof raw.healthByDate === 'object' ? raw.healthByDate : {},
           customReminders: Array.isArray(raw.customReminders) ? raw.customReminders : [],
           liveAlertsEnabled: raw.liveAlertsEnabled !== false,
+          restock: Array.isArray(raw.restock) ? raw.restock : [],
+          family: Array.isArray(raw.family) ? raw.family : [],
         };
       } catch (e) {
         return defaultState();
@@ -637,9 +666,13 @@
       }
       return streak;
     }
-    function moodAvatar() {
-      var m = MOODS.find(function (x) { return x[0] === state.mood; }) || MOODS[0];
-      return m[2];
+    function progressAvatar() {
+      var tasks = state.tasksByDate[getTodayKey()] || [];
+      var doneTasks = tasks.filter(function (t) { return t && t.done; }).length;
+      var livesToday = (state.lives || []).filter(function (l) { return l.date === getTodayKey(); });
+      var doneLives = livesToday.filter(function (l) { return l.done; }).length;
+      var allDone = (tasks.length + livesToday.length) > 0 && doneTasks === tasks.length && doneLives === livesToday.length;
+      return (allDone || doneTasks >= 3) ? './avatars/kayla-proud.webp' : './avatars/kayla-happy.webp';
     }
 
     // =====================================================================
@@ -696,7 +729,10 @@
       var custom = (state.customReminders || []).filter(function (r) { return !r.done; }).slice(0, 20).map(function (r) {
         return { id: String(r.id).slice(0, 40), date: r.date, time: r.time, enabled: true, title: (r.label || 'Reminder').slice(0, 60), body: 'Reminder: ' + (r.label || "Check Kayla's Studio") };
       });
-      return daily.concat(custom);
+      var fam = (state.family || []).filter(function (f) { return f && f.remind && !f.done && f.date && /^([01]\d|2[0-3]):[0-5]\d$/.test(f.time || ''); }).slice(0, 30).map(function (f) {
+        return { id: ('fam_' + String(f.id)).slice(0, 40), date: f.date, time: f.time, enabled: true, title: String(f.title || 'Family').slice(0, 60), body: 'Coming up: ' + (f.title || 'Family appointment') };
+      });
+      return daily.concat(custom).concat(fam);
     }
     function buildGoalRemindersPayload() {
       return (state.products || [])
@@ -800,15 +836,16 @@
     // =====================================================================
     // UI STATE
     // =====================================================================
-    var ui = { tab: 'today', liveSub: 'lives', prodCat: 'All', prodStage: 'All', calYear: new Date().getFullYear(), calMonth: new Date().getMonth(), calSel: getTodayKey() };
-    var TAB_TITLES = { today: 'Today', live: 'Live & Shop', mom: 'Mom & Me', plan: 'Plan' };
+    var ui = { tab: 'today', homeSub: 'home', restockCat: 'Baby', liveSub: 'lives', prodCat: 'All', prodStage: 'All', calYear: new Date().getFullYear(), calMonth: new Date().getMonth(), calSel: getTodayKey() };
+    var TAB_TITLES = { today: 'Today', live: 'Live & Shop', home: 'Home & Health', plan: 'Plan' };
     var SVG_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
     var TABS = [
       ['today', 'Today', SVG_OPEN + '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'],
       ['live', 'Live &amp; Shop', SVG_OPEN + '<path d="M6 7h12l1 13H5L6 7z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>'],
-      ['mom', 'Mom &amp; Me', SVG_OPEN + '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>'],
+      ['home', 'Home', SVG_OPEN + '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>'],
       ['plan', 'Plan', SVG_OPEN + '<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>'],
     ];
+    var ICON_RESET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>';
     var ICON_BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
 
     function renderTabs() {
@@ -816,9 +853,10 @@
         return '<button type="button" class="tab tap' + (ui.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '" aria-current="' + (ui.tab === t[0] ? 'page' : 'false') + '">' + t[2] + '<span>' + t[1] + '</span></button>';
       }).join('');
     }
-    function switchTab(tab, sub) {
+    function switchTab(tab, sub, homeSub) {
       ui.tab = tab;
       if (sub) ui.liveSub = sub;
+      if (homeSub) ui.homeSub = homeSub;
       window.scrollTo(0, 0);
       render();
     }
@@ -869,9 +907,6 @@
       dial.classList.toggle('locked', mtActive());
       var p = meTimePillText();
       $('mtToday').textContent = p.today;
-      var sp = $('mtStreak');
-      sp.textContent = p.streak;
-      sp.classList.toggle('hidden', !p.streak);
       dial.querySelectorAll('.mt-tick').forEach(function (b) { b.classList.toggle('on', Number(b.dataset.mins) === mtMins); });
     }
     function toggleMt() {
@@ -977,7 +1012,7 @@
     // TODAY
     // =====================================================================
     function renderHero() {
-      var cur = moodAvatar();
+      var cur = progressAvatar();
       return '<section class="card hero">' +
         '<div class="hero-top"><span class="role-pill">MOM &amp; TIKTOKER</span><span class="hero-day">' + esc(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })) + '</span></div>' +
         '<div id="avatarStage" role="img" aria-label="Kayla pixel avatar"><div class="avatar-floor"></div>' +
@@ -989,43 +1024,71 @@
     function renderMeTime() {
       var p = meTimePillText();
       return '<section class="nextup" id="meTimeCard">' +
-        '<div class="mt-top"><span class="nu-kicker">Me-Time</span><div class="mt-pills"><span class="mt-pill" id="mtToday">' + esc(p.today) + '</span>' +
-        '<span class="mt-pill gold' + (p.streak ? '' : ' hidden') + '" id="mtStreak">' + esc(p.streak) + '</span></div></div>' +
-        '<div class="mt-time" id="mtTime">' + fmtClock(mtRemaining) + '</div>' +
-        '<div class="mt-dial-wrap"><div class="mt-marker"></div><div class="mt-dial' + (mtActive() ? ' locked' : '') + '" id="mtDial" role="listbox" aria-label="Minutes">' +
-        '<div class="mt-pad" aria-hidden="true"></div>' +
-        DIAL_MINS.map(function (m) { return '<button type="button" class="mt-tick' + (m === mtMins ? ' on' : '') + '" data-mins="' + m + '" role="option" aria-selected="' + (m === mtMins) + '"><span>' + m + '</span><i></i></button>'; }).join('') +
-        '<div class="mt-pad" aria-hidden="true"></div>' +
+        '<div class="mt-row">' +
+        '<div class="mt-id"><span class="nu-kicker">Me-Time</span><div class="mt-pills"><span class="mt-pill" id="mtToday">' + esc(p.today) + '</span>' +
         '</div></div>' +
+        '<div class="mt-time" id="mtTime">' + fmtClock(mtRemaining) + '</div>' +
         '<div class="mt-actions">' +
         '<button type="button" class="mt-btn tap" id="mtStart">' + (mtRunning ? 'Pause' : (mtActive() ? 'Resume' : 'Start')) + '</button>' +
-        '<button type="button" class="mt-btn ghost tap" id="mtReset">Reset</button>' +
-        '<button type="button" class="mt-btn bell tap" id="mtNudge" aria-label="Remind me in 1 hour">' + ICON_BELL + '<span>1h</span></button>' +
-        '</div></section>';
+        '<button type="button" class="mt-btn ghost icon tap" id="mtReset" aria-label="Reset timer" title="Reset">' + ICON_RESET + '</button>' +
+        '<button type="button" class="mt-btn bell icon tap" id="mtNudge" aria-label="Remind me in 1 hour" title="Remind me in 1 hour">' + ICON_BELL + '</button>' +
+        '</div></div>' +
+        '<div class="mt-dial-wrap"><div class="mt-marker"></div><div class="mt-dial' + (mtActive() ? ' locked' : '') + '" id="mtDial" role="listbox" aria-label="Minutes">' +
+        '<div class="mt-pad" aria-hidden="true"></div>' +
+        DIAL_MINS.map(function (m) { return '<button type="button" class="mt-tick' + (m === mtMins ? ' on' : '') + '" data-mins="' + m + '" role="option" aria-selected="' + (m === mtMins) + '"><span>' + m + 'm</span><i></i></button>'; }).join('') +
+        '<div class="mt-pad" aria-hidden="true"></div>' +
+        '</div></div></section>';
     }
-    function upcomingLives() {
-      return (state.lives || []).filter(function (l) { return !l.done; })
-        .sort(function (a, b) { return ((a.date || '') + ' ' + (a.time || '')).localeCompare((b.date || '') + ' ' + (b.time || '')); });
+    function dateTimeAt(date, time) {
+      var p = String(date || '').split('-').map(Number);
+      var t = /^\d{2}:\d{2}$/.test(time || '') ? time.split(':').map(Number) : [23, 59];
+      return new Date(p[0], p[1] - 1, p[2], t[0], t[1]).getTime();
+    }
+    function timeUntil(at) {
+      var diff = at - Date.now();
+      if (diff <= 0) return 'Now';
+      var m = Math.round(diff / 60000);
+      if (m < 60) return 'in ' + m + ' min';
+      var h = Math.floor(m / 60);
+      if (h < 24) return 'in ' + h + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '');
+      var d = Math.round(h / 24);
+      return 'in ' + d + (d === 1 ? ' day' : ' days');
+    }
+    function nextScheduled() {
+      var today = getTodayKey();
+      var items = [];
+      (state.lives || []).forEach(function (l) {
+        if (l.done || !l.date || l.date < today) return;
+        var n = (l.products || []).length;
+        items.push({ kind: 'live', at: dateTimeAt(l.date, l.time), title: l.title, date: l.date, time: l.time,
+          meta: 'Live &middot; ' + esc(formatDateHuman(l.date)) + ' &middot; ' + n + (n === 1 ? ' product' : ' products'), id: l.id });
+      });
+      (state.products || []).forEach(function (p) {
+        if (p.stage === 'Posted' || !p.date || p.date < today) return;
+        items.push({ kind: 'post', at: dateTimeAt(p.date, p.time), title: p.title, date: p.date, time: p.time,
+          meta: 'Post &middot; ' + esc(p.category || '') + ' &middot; ' + esc(formatDateHuman(p.date)) });
+      });
+      (state.family || []).forEach(function (f) {
+        if (f.done || !f.date || f.date < today) return;
+        items.push({ kind: 'family', at: dateTimeAt(f.date, f.time), title: f.title, date: f.date, time: f.time,
+          meta: 'Family &middot; ' + esc(formatDateHuman(f.date)) });
+      });
+      items.sort(function (x, y) { return x.at - y.at; });
+      return items[0] || null;
     }
     function renderNextUp() {
-      var lives = upcomingLives();
-      var html = '';
-      if (lives.length) {
-        var live = lives[0];
-        var n = (live.products || []).length;
-        html = '<div class="nu-row"><div><div class="nu-title">' + esc(live.title) + '</div><div class="nu-meta">' + esc(formatDateHuman(live.date)) + ' &middot; ' + n + (n === 1 ? ' product' : ' products') + '</div></div>' +
-          '<div class="nu-when"><div class="nu-time">' + esc(formatTime12(live.time)) + '</div><span class="nu-in">Live</span></div></div>' +
-          '<div class="nu-btn-row"><button type="button" class="nu-add tap" data-runsheet="' + esc(live.id) + '">Run Sheet</button><button type="button" class="nu-add ghost tap" data-add-live>+ Add</button></div>';
+      var next = nextScheduled();
+      var html;
+      if (next) {
+        var btn = next.kind === 'live' ? '<button type="button" class="nu-add tap" data-runsheet="' + esc(next.id) + '">Run Sheet</button>'
+          : next.kind === 'post' ? '<button type="button" class="nu-add tap" data-go-products>Open</button>'
+          : '<button type="button" class="nu-add tap" data-go-family>Open</button>';
+        html = '<div class="nu-row"><div style="min-width:0;"><div class="nu-title">' + esc(next.title) + '</div><div class="nu-meta">' + next.meta + '</div></div>' +
+          '<div class="nu-when">' + (next.time ? '<div class="nu-time">' + esc(formatTime12(next.time)) + '</div>' : '') + '<span class="nu-in">' + esc(next.time ? timeUntil(next.at) : formatDateHuman(next.date)) + '</span></div></div>' +
+          '<div class="nu-btn-row">' + btn + '<button type="button" class="nu-add ghost tap" data-add-live>+ Add</button></div>';
       } else {
-        var post = (state.products || []).find(function (p) { return p.stage !== 'Posted'; });
-        if (post) {
-          html = '<div class="nu-row"><div><div class="nu-title">' + esc(post.title) + '</div><div class="nu-meta">' + esc(post.category || '') + (post.date ? ' &middot; ' + esc(formatDateHuman(post.date)) : '') + '</div></div>' +
-            '<div class="nu-when"><span class="nu-in">' + esc(STAGE_LABEL[post.stage] || post.stage || 'Idea') + '</span></div></div>' +
-            '<div class="nu-btn-row"><button type="button" class="nu-add tap" data-go-products>Open</button><button type="button" class="nu-add ghost tap" data-add-live>+ Add</button></div>';
-        } else {
-          html = '<div class="nu-empty"><p>Nothing planned</p></div>' +
-            '<div class="nu-btn-row"><button type="button" class="nu-add tap" data-add-live>+ Add</button></div>';
-        }
+        html = '<div class="nu-empty"><p>Nothing planned</p></div>' +
+          '<div class="nu-btn-row"><button type="button" class="nu-add tap" data-add-live>+ Add</button></div>';
       }
       return '<section class="nextup" id="nextUpCard"><span class="nu-kicker">Next Up</span>' + html + '</section>';
     }
@@ -1038,7 +1101,7 @@
           '<div class="it-body"><div class="it-title">' + esc(t.text) + '</div></div>' +
           delBtn('data-task-del="' + esc(t.id) + '"', 'Delete') + '</div>';
       }).join('') + '</div>' : '<div class="empty"><p>Nothing yet</p></div>';
-      return '<section class="card"><div class="card-head"><h2 class="card-title">Today\'s List</h2><span class="count-pill">' + done + ' / ' + tasks.length + '</span></div>' +
+      return '<section class="card"><div class="card-head"><h2 class="card-title">Today\'s Tasks</h2><span class="count-pill">' + done + ' / ' + tasks.length + '</span></div>' +
         list +
         '<form class="quick-add" id="taskForm" style="margin-top:10px;"><input class="inp" id="taskInput" type="text" placeholder="Add task" maxlength="100" /><button type="submit" class="btn tap">+ Add</button></form>' +
         '</section>';
@@ -1052,7 +1115,7 @@
         '<div class="row-between" style="margin-bottom:8px; font-size:13px; font-weight:800;"><span>' + cals + ' / ' + state.calorieTarget + ' kcal</span><span>' + (h.water || 0) + ' / 8 water</span></div>' +
         '<div class="bar"><i style="width:' + pct + '%"></i></div></section>';
     }
-    function renderToday() { return renderHero() + renderMeTime() + renderNextUp() + renderTodayList() + renderFuelStrip(); }
+    function renderToday() { return renderHero() + renderNextUp() + renderMeTime() + renderTodayList() + renderFuelStrip(); }
 
     // =====================================================================
     // LIVE & SHOP
@@ -1105,40 +1168,55 @@
       return '<section class="card">' + head + cats + stages + list + '</section>';
     }
 
+    // HOME & HEALTH
     // =====================================================================
-    // MOM & ME
-    // =====================================================================
-    function renderMomMe() {
-      var mood = '<section class="card"><div class="card-head"><h2 class="card-title">Mood</h2></div><div class="mood-bar" id="moodBar">' +
-        MOODS.map(function (m) { return '<button type="button" class="tap' + (state.mood === m[0] ? ' on' : '') + '" data-mood="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div></section>';
+    var RESTOCK_CATS = ['Baby', 'Home', 'Grocery'];
+    function renderHome() {
+      var seg = '<div class="seg" role="tablist"><button type="button" class="tap' + (ui.homeSub === 'home' ? ' on' : '') + '" data-hsub="home">Home &amp; Baby</button><button type="button" class="tap' + (ui.homeSub === 'health' ? ' on' : '') + '" data-hsub="health">Health</button></div>';
+      return seg + (ui.homeSub === 'health' ? renderHealth() : renderHomeBaby());
+    }
+    function renderHomeBaby() {
+      var items = (state.restock || []).slice().sort(function (a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0); });
+      var left = items.filter(function (x) { return !x.done; }).length;
+      var bought = items.length - left;
+      var list = items.length ? '<div class="list">' + items.map(function (x) {
+        return '<div class="item' + (x.done ? ' is-done' : '') + '" style="align-items:center;">' + checkBtn(x.done, 'data-rs-toggle="' + esc(x.id) + '"', 'Bought') +
+          '<div class="it-body"><div class="it-title">' + esc(x.name) + '</div></div>' +
+          (x.cat ? '<span class="tag">' + esc(x.cat) + '</span>' : '') + delBtn('data-rs-del="' + esc(x.id) + '"', 'Delete') + '</div>';
+      }).join('') + '</div>' : '<div class="empty"><p>Nothing to buy</p></div>';
+      var restock = '<section class="card" id="restockCard"><div class="card-head"><h2 class="card-title">Restock List</h2>' +
+        (bought ? '<button type="button" class="link-btn tap" id="rsClearBought">Clear bought</button>' : '<span class="count-pill">' + left + ' left</span>') + '</div>' +
+        '<form id="restockForm"><div class="quick-add"><input class="inp" id="restockInput" type="text" placeholder="Item name" maxlength="60" /><button type="submit" class="btn tap">+ Add</button></div>' +
+        '<div class="chips rs-cats" id="restockCats">' + RESTOCK_CATS.map(function (c) { return '<button type="button" class="chip tap' + (ui.restockCat === c ? ' on' : '') + '" data-rscat="' + c + '">' + c + '</button>'; }).join('') + '</div></form>' +
+        list + '</section>';
 
-      var mins = state.meTimeByDate[getTodayKey()] || 0;
-      var sc = '<section class="card"><div class="card-head"><h2 class="card-title">Self-Care</h2><span class="count-pill">' + mins + 'm today</span></div>' +
-        '<div class="sc-grid">' + state.selfCareMenu.map(function (s) {
-          return '<button type="button" class="sc-chip tap" data-sc="' + esc(s.id) + '"><span>' + esc(s.label) + '</span><b>+' + (Number(s.mins) || 10) + 'm</b></button>';
-        }).join('') + '</div>' +
-        '<form class="quick-add" id="scForm" style="margin-top:10px;"><input class="inp" id="scInput" type="text" placeholder="Add idea" maxlength="70" /><button type="submit" class="btn ghost tap">+ Add</button></form></section>';
-
-      var notes = state.brainDump || [];
-      var hasDone = notes.some(function (n) { return n.done; });
-      var bd = '<section class="card"><div class="card-head"><h2 class="card-title">Brain Dump</h2>' + (hasDone ? '<button type="button" class="link-btn tap" id="bdClear">Clear done</button>' : '<span class="count-pill">' + notes.length + '</span>') + '</div>' +
-        '<form class="quick-add" id="bdForm" style="margin-bottom:10px;"><input class="inp" id="bdInput" type="text" placeholder="Quick note" maxlength="120" /><button type="submit" class="btn tap">+ Add</button></form>' +
-        (notes.length ? '<div class="list">' + notes.map(function (n) {
-          return '<div class="item' + (n.done ? ' is-done' : '') + '" style="align-items:center;">' + checkBtn(n.done, 'data-bd-toggle="' + esc(n.id) + '"', 'Toggle') +
-            '<div class="it-body"><div class="it-title">' + esc(n.text) + '</div></div>' + delBtn('data-bd-del="' + esc(n.id) + '"', 'Delete') + '</div>';
-        }).join('') + '</div>' : '<div class="empty"><p>No notes</p></div>') + '</section>';
-
-      var health = '<section class="card" id="healthTrackerCard"><div class="switch-row" style="padding:0; border:0;"><div class="sr-label">Meal &amp; Calorie Tracker</div>' + switchHtml('healthToggleMom', state.healthEnabled, 'Meal and Calorie Tracker') + '</div>';
+      var fam = (state.family || []).slice().sort(function (a, b) {
+        if (!!a.done !== !!b.done) return a.done ? 1 : -1;
+        return ((a.date || '') + ' ' + (a.time || '')).localeCompare((b.date || '') + ' ' + (b.time || ''));
+      });
+      var flist = fam.length ? '<div class="list">' + fam.map(function (f) {
+        return '<div class="item' + (f.done ? ' is-done' : '') + '" style="align-items:center;">' + checkBtn(f.done, 'data-fam-toggle="' + esc(f.id) + '"', 'Done') +
+          '<div class="it-body"><div class="it-title">' + esc(f.title) + '</div><div class="it-meta">' + esc(formatDateHuman(f.date)) + (f.time ? ' &middot; ' + esc(formatTime12(f.time)) : '') + (f.remind ? ' &middot; Reminder' : '') + '</div></div>' +
+          '<button type="button" class="link-btn tap" data-fam-edit="' + esc(f.id) + '">Edit</button>' + delBtn('data-fam-del="' + esc(f.id) + '"', 'Delete') + '</div>';
+      }).join('') + '</div>' : '<div class="empty"><p>Nothing scheduled</p></div>';
+      var family = '<section class="card" id="familyCard"><div class="card-head"><h2 class="card-title">Family Schedule</h2><button type="button" class="btn tap" data-add-fam style="padding:9px 13px;">+ Add</button></div>' + flist + '</section>';
+      return restock + family;
+    }
+    function waterRow(h) {
+      return '<div class="row-between" style="padding:10px 12px; border-radius:16px; background:var(--card-2); border:1px solid var(--line);"><div><div class="sr-label">Water</div><div class="lbl" id="healthWaterCountText">' + (h.water || 0) + ' glasses</div></div>' +
+        '<div style="display:flex; gap:6px;"><button type="button" class="btn ghost tap" id="waterMinusBtn" style="padding:9px 13px;" aria-label="Remove 1 glass">-1</button><button type="button" class="btn tap" id="waterPlusBtn" style="padding:9px 13px;">+1 glass</button></div></div>';
+    }
+    function renderHealth() {
+      var h = getDayHealth();
+      var out = '<section class="card" id="healthTrackerCard"><div class="switch-row" style="padding:0; border:0;"><div class="sr-label">Meal &amp; Calorie Tracker</div>' + switchHtml('healthToggleMom', state.healthEnabled, 'Meal and Calorie Tracker') + '</div>';
       if (state.healthEnabled) {
-        var h = getDayHealth();
         var cals = h.meals.reduce(function (s, m) { return s + (Number(m.calories) || 0); }, 0);
         var pct = Math.min(100, Math.round((cals / state.calorieTarget) * 100));
-        health += '<div id="healthTrackerBody" class="section-gap" style="margin-top:14px; padding-top:14px; border-top:1px solid var(--line);">' +
+        out += '<div id="healthTrackerBody" class="section-gap" style="margin-top:14px; padding-top:14px; border-top:1px solid var(--line);">' +
           '<div class="row-between"><div><div class="lbl">Calories</div><div class="big-num" id="healthCalTotal">' + cals + ' / ' + state.calorieTarget + ' kcal</div></div>' +
           '<label style="width:110px;"><div class="lbl" style="margin-bottom:4px;">Goal</div><input type="number" id="healthCalTargetInput" class="inp" min="1000" max="4000" step="50" value="' + state.calorieTarget + '" style="padding:9px 10px;" /></label></div>' +
           '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
-          '<div class="row-between" style="padding:10px 12px; border-radius:16px; background:var(--card-2); border:1px solid var(--line);"><div><div class="sr-label">Water</div><div class="lbl" id="healthWaterCountText">' + (h.water || 0) + ' / 8</div></div>' +
-          '<div style="display:flex; gap:6px;"><button type="button" class="btn ghost tap" id="waterMinusBtn" style="padding:9px 13px;">-1</button><button type="button" class="btn tap" id="waterPlusBtn" style="padding:9px 13px;">+1</button></div></div>' +
+          waterRow(h) +
           '<div class="section-gap" style="padding:12px; border-radius:16px; background:var(--card-2); border:1px solid var(--line);">' +
           '<div class="pick" id="mealTypePicker">' + ['Breakfast', 'Lunch', 'Dinner', 'Snack'].map(function (t) { return '<button type="button" class="tap' + (t === mealType ? ' on' : '') + '" data-mtype="' + t + '">' + t + '</button>'; }).join('') + '</div>' +
           '<input type="text" id="mealNameInput" class="inp" placeholder="Meal" maxlength="80" />' +
@@ -1146,11 +1224,16 @@
           (h.meals.length ? '<div class="list" id="todayMealsList">' + h.meals.map(function (m) {
             return '<div class="item" style="align-items:center;"><div class="it-body"><div class="it-title">' + esc(m.name) + '</div><div class="it-meta">' + esc(m.type) + ' &middot; ' + (Number(m.calories) || 0) + ' kcal</div></div>' + delBtn('data-meal-del="' + esc(m.id) + '"', 'Delete meal') + '</div>';
           }).join('') + '</div>' : '') +
-          '</div>';
+          '</div></section>';
+      } else {
+        var mins = state.meTimeByDate[getTodayKey()] || 0;
+        out += '</section>' +
+          '<section class="card" id="waterCard"><div class="card-head"><h2 class="card-title">Water</h2></div>' + waterRow(h).replace('<div class="sr-label">Water</div>', '') + '</section>' +
+          '<section class="card" id="meTimeSummary"><div class="row-between"><div class="sr-label">Me-Time Today</div><span class="count-pill" id="meTimeTodaySummary">' + mins + 'm</span></div></section>';
       }
-      health += '</section>';
-      return mood + sc + bd + health;
+      return out;
     }
+
     var mealType = 'Breakfast';
 
     // =====================================================================
@@ -1161,6 +1244,7 @@
       if ((state.lives || []).some(function (l) { return l.date === key; })) k.push('k-shoot');
       if ((state.products || []).some(function (p) { return p.date === key; })) k.push('k-brand');
       if ((state.customReminders || []).some(function (r) { return r.date === key; })) k.push('k-lucky');
+      if ((state.family || []).some(function (f) { return f.date === key; })) k.push('k-personal');
       if ((state.meTimeByDate[key] || 0) > 0) k.push('k-social');
       return k;
     }
@@ -1186,6 +1270,9 @@
       });
       (state.products || []).filter(function (p) { return p.date === sel; }).forEach(function (p) {
         details.push('<div class="item' + (p.stage === 'Posted' ? ' is-done' : '') + '"><div class="it-time">' + esc(p.time ? formatTime12(p.time) : '') + '</div><div class="it-body"><div class="it-title">' + esc(p.title) + '</div><div class="it-tags"><span class="tag k-brand">' + esc(p.category || 'Post') + '</span><span class="tag">' + esc(STAGE_LABEL[p.stage] || p.stage) + '</span></div></div></div>');
+      });
+      (state.family || []).filter(function (f) { return f.date === sel; }).forEach(function (f) {
+        details.push('<div class="item' + (f.done ? ' is-done' : '') + '"><div class="it-time">' + esc(f.time ? formatTime12(f.time) : '') + '</div><div class="it-body"><div class="it-title">' + esc(f.title) + '</div><div class="it-tags"><span class="tag k-personal">Family</span></div></div></div>');
       });
       (state.customReminders || []).filter(function (r) { return r.date === sel; }).forEach(function (r) {
         details.push('<div class="item"><div class="it-time">' + esc(formatTime12(r.time)) + '</div><div class="it-body"><div class="it-title">' + esc(r.label) + '</div><div class="it-tags"><span class="tag k-lucky">Reminder</span></div></div></div>');
@@ -1234,7 +1321,7 @@
       var main = $('mainContent');
       if (ui.tab === 'today') main.innerHTML = '<div class="stack">' + renderToday() + '</div>';
       else if (ui.tab === 'live') main.innerHTML = '<div class="stack">' + renderLiveShop() + '</div>';
-      else if (ui.tab === 'mom') main.innerHTML = '<div class="stack">' + renderMomMe() + '</div>';
+      else if (ui.tab === 'home') main.innerHTML = '<div class="stack">' + renderHome() + '</div>';
       else main.innerHTML = '<div class="stack">' + renderPlan() + '</div>';
       if (ui.tab === 'today') { bindDial(); updateMeTimeDom(); }
       bindMain();
@@ -1461,6 +1548,32 @@
     }
 
     // ---- Reset confirm ----
+    // ---- Family appointment form ----
+    function openFamilySheet(id) {
+      var f = id ? (state.family || []).find(function (x) { return x.id === id; }) : null;
+      var body =
+        field('Title', '<input class="inp" id="fFamTitle" type="text" maxlength="80" placeholder="Pediatrician, bills, errand" value="' + esc(f ? f.title : '') + '" />') +
+        '<div class="two">' + field('Date', '<input class="inp" id="fFamDate" type="date" value="' + esc(f ? f.date : (ui.tab === 'plan' ? ui.calSel : getTodayKey())) + '" />') +
+        field('Time', '<input class="inp" id="fFamTime" type="time" value="' + esc(f && f.time ? f.time : '09:00') + '" />') + '</div>' +
+        '<div class="switch-row" style="margin-bottom:12px;"><div class="sr-label">Push Reminder</div>' + switchHtml('fFamRemind', f ? !!f.remind : true, 'Push Reminder') + '</div>';
+      openSheet(f ? 'Edit Appointment' : 'New Appointment', body, {
+        saveLabel: 'Save',
+        onSave: function () {
+          var title = $('fFamTitle').value.trim();
+          if (!title) return 'Add a title';
+          var date = $('fFamDate').value || getTodayKey();
+          var time = $('fFamTime').value || '09:00';
+          var remind = $('fFamRemind').classList.contains('on');
+          if (f) { f.title = title; f.date = date; f.time = time; f.remind = remind; showToast('Saved'); }
+          else { state.family.unshift({ id: uid('fam'), title: title, date: date, time: time, remind: remind, done: false }); showToast('Added'); }
+          return '';
+        },
+        after: function () {
+          $('fFamRemind').addEventListener('click', function () { var sw = $('fFamRemind'); sw.classList.toggle('on'); sw.setAttribute('aria-checked', sw.classList.contains('on')); });
+        },
+      });
+    }
+
     function openResetSheet() {
       openSheet('Reset all data?', '<p class="lbl" style="margin-bottom:12px;">Clears everything saved on this phone.</p>', {
         noSave: true,
@@ -1498,7 +1611,7 @@
       on('[data-add-rem]', 'click', function () { openReminderSheet(ui.tab === 'plan' ? ui.calSel : getTodayKey()); });
       on('[data-sub]', 'click', function (e) { ui.liveSub = e.currentTarget.dataset.sub; render(); });
       on('[data-go-health]', 'click', function () {
-        switchTab('mom');
+        switchTab('home', null, 'health');
         setTimeout(function () { var c = $('healthTrackerCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
       });
 
@@ -1545,41 +1658,45 @@
         saveState(); render();
       });
 
-      // Mood + self-care + brain dump
-      on('[data-mood]', 'click', function (e) { state.mood = e.currentTarget.dataset.mood; saveState(); render(); });
-      on('[data-sc]', 'click', function (e) {
-        var s = state.selfCareMenu.find(function (x) { return x.id === e.currentTarget.dataset.sc; });
-        if (!s) return;
-        logMeTimeMinutes(Number(s.mins) || 10);
-        render();
+      // Home & Health
+      on('[data-hsub]', 'click', function (e) { ui.homeSub = e.currentTarget.dataset.hsub; render(); });
+      on('[data-go-family]', 'click', function () { switchTab('home', null, 'home'); });
+      on('[data-rscat]', 'click', function (e) {
+        ui.restockCat = e.currentTarget.dataset.rscat;
+        document.querySelectorAll('[data-rscat]').forEach(function (b) { b.classList.toggle('on', b.dataset.rscat === ui.restockCat); });
       });
-      var scf = $('scForm');
-      if (scf) scf.addEventListener('submit', function (e) {
+      var rf = $('restockForm');
+      if (rf) rf.addEventListener('submit', function (e) {
         e.preventDefault();
-        var label = $('scInput').value.trim();
-        if (!label) return;
-        state.selfCareMenu.push({ id: uid('sc'), label: label, mins: 10 });
+        var inp = $('restockInput');
+        var name = inp.value.trim();
+        if (!name) return;
+        state.restock.push({ id: uid('rs'), name: name, cat: ui.restockCat || 'Baby', done: false });
+        saveState(); render();
+        var again = $('restockInput'); if (again) again.focus();
+      });
+      on('[data-rs-toggle]', 'click', function (e) {
+        var x = state.restock.find(function (y) { return y.id === e.currentTarget.dataset.rsToggle; });
+        if (x) { x.done = !x.done; saveState(); render(); }
+      });
+      on('[data-rs-del]', 'click', function (e) {
+        var id = e.currentTarget.dataset.rsDel;
+        state.restock = state.restock.filter(function (y) { return y.id !== id; });
         saveState(); render();
       });
-      var bf = $('bdForm');
-      if (bf) bf.addEventListener('submit', function (e) {
-        e.preventDefault();
-        var text = $('bdInput').value.trim();
-        if (!text) return;
-        state.brainDump.unshift({ id: uid('bd'), text: text, done: false });
+      var rcb = $('rsClearBought');
+      if (rcb) rcb.addEventListener('click', function () { state.restock = state.restock.filter(function (y) { return !y.done; }); saveState(); render(); });
+      on('[data-add-fam]', 'click', function () { openFamilySheet(null); });
+      on('[data-fam-edit]', 'click', function (e) { openFamilySheet(e.currentTarget.dataset.famEdit); });
+      on('[data-fam-toggle]', 'click', function (e) {
+        var f = state.family.find(function (y) { return y.id === e.currentTarget.dataset.famToggle; });
+        if (f) { f.done = !f.done; saveState(); render(); }
+      });
+      on('[data-fam-del]', 'click', function (e) {
+        var id = e.currentTarget.dataset.famDel;
+        state.family = state.family.filter(function (y) { return y.id !== id; });
         saveState(); render();
       });
-      on('[data-bd-toggle]', 'click', function (e) {
-        var n = state.brainDump.find(function (x) { return x.id === e.currentTarget.dataset.bdToggle; });
-        if (n) { n.done = !n.done; saveState(); render(); }
-      });
-      on('[data-bd-del]', 'click', function (e) {
-        var id = e.currentTarget.dataset.bdDel;
-        state.brainDump = state.brainDump.filter(function (x) { return x.id !== id; });
-        saveState(); render();
-      });
-      var bdc = $('bdClear');
-      if (bdc) bdc.addEventListener('click', function () { state.brainDump = state.brainDump.filter(function (n) { return !n.done; }); saveState(); render(); });
 
       // Health
       var hm = $('healthToggleMom');
@@ -1665,6 +1782,7 @@
         if (b) switchTab(b.dataset.tab);
       });
       render();
+      setInterval(function () { if (ui.tab === 'today' && !$('sheetBg') && !mtRunning) render(); }, 60000);
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(function () {});
     }
     boot();
