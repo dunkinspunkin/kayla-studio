@@ -424,50 +424,6 @@
     .rs-cats { margin: 8px 0 12px; }
     #meTimeSummary .count-pill, #waterCard .count-pill { font-size: 13px; }
 
-    /* Me-Time compact card */
-    #meTimeCard { padding: 16px 14px 15px; border-radius: 22px; }
-    #meTimeCard .mt-row { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
-    #meTimeCard .mt-id { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex-shrink: 0; }
-    #meTimeCard .mt-id .nu-kicker { font-size: 10px; }
-    #meTimeCard .mt-pills { gap: 4px; }
-    #meTimeCard .mt-pill { font-size: 10.5px; padding: 3px 8px; }
-    #meTimeCard .mt-time { margin: 0 4px 0 auto; padding-left: 4px; text-align: left; font-size: 26px; line-height: 1; letter-spacing: -0.01em; flex-shrink: 0; }
-    #meTimeCard .mt-actions { margin: 0; gap: 5px; flex-shrink: 0; }
-    #meTimeCard .mt-btn { flex: none; height: 36px; padding: 0 12px; border-radius: 999px; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
-    #meTimeCard .mt-btn.icon { width: 36px; padding: 0; }
-    #meTimeCard #mtStart { min-width: 64px; }
-    #meTimeCard .mt-btn svg { width: 16px; height: 16px; }
-    #meTimeCard .mt-dial-wrap { margin-top: 8px; }
-    #meTimeCard .mt-marker { display: none; }
-    #meTimeCard .mt-dial { padding: 0; gap: 6px; height: 32px; align-items: center; }
-    #meTimeCard .mt-pad { flex: 0 0 calc(50% - 26px); }
-    #meTimeCard .mt-tick { flex: 0 0 auto; flex-direction: row; gap: 0; min-width: 46px; height: 30px; padding: 0 11px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-size: 12.5px; transform: none; }
-    #meTimeCard .mt-tick i { display: none; }
-    #meTimeCard .mt-tick.on { color: #6B2F49; background: #fff; transform: none; box-shadow: 0 3px 8px rgba(40, 15, 28, 0.22); }
-    html[data-theme="dark"] #meTimeCard .mt-tick.on { color: #3A2230; background: #F6E2D6; }
-
-    /* Me-Time spotlight */
-    .mt-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: relative; z-index: 1; }
-    .mt-pills { display: flex; gap: 6px; }
-    .mt-pill { font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); color: #fff; white-space: nowrap; }
-    .mt-pill.gold { background: rgba(243, 210, 184, 0.22); color: #F3D2B8; }
-    .mt-time { position: relative; z-index: 1; text-align: center; font-size: 54px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; margin-top: 10px; font-variant-numeric: tabular-nums; }
-    .mt-dial-wrap { position: relative; z-index: 1; margin-top: 8px; }
-    .mt-dial { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 6px 0; touch-action: pan-x; }
-    .mt-dial::-webkit-scrollbar { display: none; }
-    .mt-dial.locked { opacity: 0.55; pointer-events: none; }
-    .mt-pad { flex: 0 0 calc(50% - 27px); }
-    .mt-tick { flex: 0 0 54px; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 4px 0; color: rgba(255, 240, 235, 0.6); font-size: 14px; font-weight: 800; transition: color 0.15s ease, transform 0.15s ease; }
-    .mt-tick i { display: block; width: 2px; height: 14px; border-radius: 2px; background: rgba(255, 240, 235, 0.4); }
-    .mt-tick.on { color: #fff; transform: scale(1.12); }
-    .mt-tick.on i { background: #F3D2B8; height: 20px; width: 3px; }
-    .mt-marker { position: absolute; left: 50%; top: -2px; transform: translateX(-50%); width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid #F3D2B8; pointer-events: none; }
-    .mt-actions { position: relative; z-index: 1; display: flex; gap: 8px; margin-top: 12px; }
-    .mt-btn { flex: 1; padding: 12px 10px; border-radius: 14px; font-size: 13.5px; font-weight: 800; background: #fff; color: #6B2F49; white-space: nowrap; }
-    .mt-btn.ghost { background: rgba(255, 255, 255, 0.16); color: #fff; flex: 0.8; }
-    .mt-btn.bell { background: rgba(255, 255, 255, 0.16); color: #fff; flex: 0.9; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
-    .mt-btn.bell svg { width: 15px; height: 15px; }
-
     /* small layout helpers */
     .quick-add { display: flex; gap: 8px; }
     .quick-add .inp { flex: 1; min-width: 0; padding: 11px 13px; }
@@ -573,7 +529,6 @@
       { id: 'sc_3', label: '10-min stretch & breathe', mins: 10 },
       { id: 'sc_4', label: 'Quiet scroll', mins: 15 },
     ];
-    var DIAL_MINS = [5, 10, 15, 20, 25, 30, 45, 60];
 
     function pad2(n) { return String(n).padStart(2, '0'); }
     function getTodayKey() {
@@ -708,17 +663,6 @@
       if (!Array.isArray(state.healthByDate[k].meals)) state.healthByDate[k].meals = [];
       return state.healthByDate[k];
     }
-    function getMeTimeStreak() {
-      var streak = 0;
-      var d = new Date();
-      for (var i = 0; i < 60; i++) {
-        var key = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
-        if ((state.meTimeByDate[key] || 0) > 0) streak++;
-        else if (i > 0) break;
-        d.setDate(d.getDate() - 1);
-      }
-      return streak;
-    }
     function progressAvatar() {
       var tasks = state.tasksByDate[getTodayKey()] || [];
       var doneTasks = tasks.filter(function (t) { return t && t.done; }).length;
@@ -809,18 +753,6 @@
       if (!reg || !reg.pushManager) return null;
       return reg.pushManager.getSubscription();
     }
-    // Running Me-Time timer for the server, so a push can fire when it ends even if the app is closed or the phone is locked.
-    function buildMeTimeTimerPayload() {
-      var a = state.activeTimer;
-      if (a && typeof a === 'object' && a.sessionId && a.running && Number(a.endAt) > Date.now()) {
-        return {
-          id: String(a.sessionId).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40),
-          endAt: Number(a.endAt),
-          mins: Math.max(1, Math.min(180, Math.round((Number(a.durationSec) || 600) / 60))),
-        };
-      }
-      return null;
-    }
     async function syncSubscriptionToServer(sub) {
       return pushApi('/subscribe', {
         deviceId: reminderSettings.deviceId,
@@ -828,7 +760,7 @@
         reminders: buildPushRemindersPayload().reminders,
         goalReminders: buildPushRemindersPayload().goalReminders,
         liveSessions: buildPushRemindersPayload().liveSessions,
-        meTimeTimer: buildMeTimeTimerPayload(),
+        meTimeTimer: null,
         tzOffsetMin: tzOffsetEastMin(),
       });
     }
@@ -843,30 +775,6 @@
           if (sub) await syncSubscriptionToServer(sub);
         } catch (e) {}
       }, 1000);
-    }
-    // Immediate sync (no debounce) so the server learns about Start, Resume, Pause, Reset and Finish right away.
-    async function syncPushNow() {
-      if (!reminderSettings.enabled) return;
-      if (pushSyncTimer) { clearTimeout(pushSyncTimer); pushSyncTimer = null; }
-      try {
-        var sub = await currentSubscription();
-        if (sub) await syncSubscriptionToServer(sub);
-      } catch (e) {}
-    }
-    function showMeTimeDoneNotification(sessionId, mins) {
-      try {
-        if (!('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
-        navigator.serviceWorker.getRegistration('./').then(function (reg) {
-          if (!reg) return;
-          return reg.showNotification('Me-Time complete', {
-            body: 'Your ' + mins + '-minute Me-Time is up. Hope you feel refreshed, Kayla!',
-            icon: './icon-192.png',
-            badge: './icon-192.png',
-            tag: 'kayla-studio-metime-' + sessionId,
-            data: { url: './' },
-          });
-        }).catch(function () {});
-      } catch (e) {}
     }
     var pushStatusText = '';
     var pushStatusErr = false;
@@ -1037,8 +945,6 @@
       ['home', 'Home', SVG_OPEN + '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>'],
       ['plan', 'Plan', SVG_OPEN + '<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>'],
     ];
-    var ICON_RESET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>';
-    var ICON_BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
 
     function renderTabs() {
       $('tabbar').innerHTML = TABS.map(function (t) {
@@ -1067,206 +973,6 @@
     }
 
     // =====================================================================
-    // ME-TIME TIMER STATE
-    // =====================================================================
-    // One module-level interval, wall-clock endAt, and a sessionId per run so a
-    // completed session is logged exactly once across tab switches and reloads.
-    var mtMins = 10;
-    var mtRemaining = 600;
-    var mtInterval = null;
-    function newSessionId() { return Date.now() + '-' + Math.random().toString(36).slice(2, 6); }
-    function activeTimer() {
-      var a = state.activeTimer;
-      return a && typeof a === 'object' && a.sessionId ? a : null;
-    }
-    function mtRunningNow() { var a = activeTimer(); return !!(a && a.running); }
-    function mtPaused() { var a = activeTimer(); return !!(a && !a.running); }
-    function mtActive() { return !!activeTimer(); }
-    function timerRemainingSec() {
-      var a = activeTimer();
-      if (!a) return mtMins * 60;
-      if (!a.running) return Math.max(0, Math.round(a.pausedRemainingSec || 0));
-      return Math.max(0, Math.ceil((a.endAt - Date.now()) / 1000));
-    }
-    function fmtClock(sec) { return pad2(Math.floor(sec / 60)) + ':' + pad2(sec % 60); }
-    function todayMeTimeMins() { return state.meTimeByDate[getTodayKey()] || 0; }
-    function meTimePillText() {
-      var mins = todayMeTimeMins();
-      var streak = getMeTimeStreak();
-      return { today: mins + 'm today', streak: streak > 1 ? streak + 'd streak' : '' };
-    }
-    function clearMtInterval() { if (mtInterval) { clearInterval(mtInterval); mtInterval = null; } }
-    function refreshMeTimeViews() {
-      var p = meTimePillText();
-      var pill = $('mtToday'); if (pill) pill.textContent = p.today;
-      var sum = $('meTimeTodaySummary'); if (sum) sum.textContent = todayMeTimeMins() + 'm';
-    }
-    // Logs a finished session once. Returns true when minutes were added.
-    function finishTimerSession(a) {
-      if (!a || !a.sessionId) return false;
-      if (!Array.isArray(state.loggedTimerSessions)) state.loggedTimerSessions = [];
-      var logged = state.loggedTimerSessions.indexOf(a.sessionId) >= 0;
-      if (state.activeTimer && state.activeTimer.sessionId === a.sessionId) state.activeTimer = null;
-      if (logged) { saveState(); return false; }
-      state.loggedTimerSessions.push(a.sessionId);
-      if (state.loggedTimerSessions.length > 50) state.loggedTimerSessions = state.loggedTimerSessions.slice(-50);
-      var k = a.dateKey || getTodayKey();
-      var added = Math.max(1, Math.round((Number(a.durationSec) || 0) / 60));
-      state.meTimeByDate[k] = Math.min(480, (Number(state.meTimeByDate[k]) || 0) + added);
-      saveState();
-      showToast('+' + added + 'm Me-Time');
-      showMeTimeDoneNotification(String(a.sessionId).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40), added);
-      syncPushNow();
-      return true;
-    }
-    function checkTimerDone() {
-      var a = activeTimer();
-      if (a && a.running && a.endAt - Date.now() <= 0) {
-        clearMtInterval();
-        finishTimerSession(a);
-        mtRemaining = mtMins * 60;
-        return true;
-      }
-      return false;
-    }
-    function ensureMtInterval() {
-      var a = activeTimer();
-      if (!a || !a.running) { clearMtInterval(); return; }
-      if (mtInterval) return; // the one interval is already ticking
-      mtInterval = setInterval(function () {
-        if (checkTimerDone()) { render(); return; }
-        mtRemaining = timerRemainingSec();
-        updateMeTimeDom();
-      }, 500);
-    }
-    function syncTimer() {
-      var done = checkTimerDone();
-      var a = activeTimer();
-      if (a && DIAL_MINS.indexOf(Math.round(a.durationSec / 60)) >= 0) mtMins = Math.round(a.durationSec / 60);
-      mtRemaining = timerRemainingSec();
-      ensureMtInterval();
-      return done;
-    }
-    function updateMeTimeDom() {
-      var t = $('mtTime');
-      if (!t) return;
-      mtRemaining = timerRemainingSec();
-      t.textContent = fmtClock(mtRemaining);
-      var s = $('mtStart');
-      s.textContent = mtRunningNow() ? 'Pause' : (mtPaused() ? 'Resume' : 'Start');
-      var dial = $('mtDial');
-      dial.classList.toggle('locked', mtActive());
-      var p = meTimePillText();
-      $('mtToday').textContent = p.today;
-      dial.querySelectorAll('.mt-tick').forEach(function (b) { b.classList.toggle('on', Number(b.dataset.mins) === mtMins); });
-    }
-    function toggleMt() {
-      var a = activeTimer();
-      if (a && a.running) {
-        a.pausedRemainingSec = Math.max(0, Math.ceil((a.endAt - Date.now()) / 1000));
-        a.running = false;
-        clearMtInterval();
-        saveState();
-        syncPushNow();
-      } else if (a) {
-        var left = Math.max(1, Math.round(a.pausedRemainingSec || 0));
-        a.endAt = Date.now() + left * 1000;
-        a.running = true;
-        saveState();
-        syncPushNow();
-        ensureMtInterval();
-      } else {
-        var dur = mtMins * 60;
-        state.activeTimer = { sessionId: newSessionId(), durationSec: dur, endAt: Date.now() + dur * 1000, running: true, pausedRemainingSec: dur, dateKey: getTodayKey() };
-        saveState();
-        syncPushNow();
-        ensureMtInterval();
-      }
-      mtRemaining = timerRemainingSec();
-      updateMeTimeDom();
-    }
-    function resetMt() {
-      clearMtInterval();
-      state.activeTimer = null;
-      saveState();
-      syncPushNow();
-      mtRemaining = mtMins * 60;
-      render();
-    }
-    function nudgeMt() {
-      var rem = { id: uid('crem'), label: 'Me-Time break', date: getTodayKey(), time: getNextHourTime(1) };
-      state.customReminders.unshift(rem);
-      saveState();
-      showToast('Reminder at ' + formatTime12(rem.time));
-    }
-
-    // Dial behaviour: scroll-snap, tap, wheel
-    var dialSnapTimer = null;
-    var dialProgrammatic = false;
-    function dialTickCenter(dial, tick) { return tick.offsetLeft + tick.offsetWidth / 2 - dial.clientWidth / 2; }
-    function scrollDialTo(mins, smooth) {
-      var dial = $('mtDial');
-      if (!dial) return;
-      var tick = dial.querySelector('.mt-tick[data-mins="' + mins + '"]');
-      if (!tick) return;
-      dialProgrammatic = true;
-      dial.scrollTo({ left: dialTickCenter(dial, tick), behavior: smooth ? 'smooth' : 'auto' });
-      setTimeout(function () { dialProgrammatic = false; }, smooth ? 450 : 60);
-    }
-    function nearestDialTick(dial) {
-      var mid = dial.scrollLeft + dial.clientWidth / 2;
-      var best = null, bestD = Infinity;
-      dial.querySelectorAll('.mt-tick').forEach(function (t) {
-        var d = Math.abs(t.offsetLeft + t.offsetWidth / 2 - mid);
-        if (d < bestD) { bestD = d; best = t; }
-      });
-      return best;
-    }
-    function selectDialMins(mins) {
-      if (mtActive()) return;
-      if (DIAL_MINS.indexOf(mins) < 0) return;
-      mtMins = mins;
-      mtRemaining = mins * 60;
-      updateMeTimeDom();
-    }
-    function bindDial() {
-      var dial = $('mtDial');
-      if (!dial) return;
-      scrollDialTo(mtMins, false);
-      dial.addEventListener('scroll', function () {
-        var t = nearestDialTick(dial);
-        if (t) {
-          dial.querySelectorAll('.mt-tick').forEach(function (b) { b.classList.toggle('on', b === t); });
-        }
-        if (dialSnapTimer) clearTimeout(dialSnapTimer);
-        dialSnapTimer = setTimeout(function () {
-          dialSnapTimer = null;
-          var n = nearestDialTick(dial);
-          if (!n) return;
-          if (mtActive()) { scrollDialTo(mtMins, true); return; }
-          selectDialMins(Number(n.dataset.mins));
-        }, 120);
-      }, { passive: true });
-      dial.addEventListener('click', function (e) {
-        var t = e.target.closest('.mt-tick');
-        if (!t || mtActive()) return;
-        selectDialMins(Number(t.dataset.mins));
-        scrollDialTo(mtMins, true);
-      });
-      dial.addEventListener('wheel', function (e) {
-        if (mtActive()) return;
-        var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-        if (!d) return;
-        e.preventDefault();
-        var idx = DIAL_MINS.indexOf(mtMins);
-        var next = Math.max(0, Math.min(DIAL_MINS.length - 1, idx + (d > 0 ? 1 : -1)));
-        if (next === idx) return;
-        selectDialMins(DIAL_MINS[next]);
-        scrollDialTo(mtMins, true);
-      }, { passive: false });
-    }
-
-    // =====================================================================
     // TODAY
     // =====================================================================
     function renderHero() {
@@ -1279,24 +985,7 @@
         '<p class="hero-greet">Halloooo let\'s get your goals and plans started.</p>' +
         '</section>';
     }
-    function renderMeTime() {
-      var p = meTimePillText();
-      return '<section class="nextup" id="meTimeCard">' +
-        '<div class="mt-row">' +
-        '<div class="mt-id"><span class="nu-kicker">Me-Time</span><div class="mt-pills"><span class="mt-pill" id="mtToday">' + esc(p.today) + '</span>' +
-        '</div></div>' +
-        '<div class="mt-time" id="mtTime">' + fmtClock(mtRemaining) + '</div>' +
-        '<div class="mt-actions">' +
-        '<button type="button" class="mt-btn tap" id="mtStart">' + (mtRunningNow() ? 'Pause' : (mtPaused() ? 'Resume' : 'Start')) + '</button>' +
-        '<button type="button" class="mt-btn ghost icon tap" id="mtReset" aria-label="Reset timer" title="Reset">' + ICON_RESET + '</button>' +
-        '<button type="button" class="mt-btn bell icon tap" id="mtNudge" aria-label="Remind me in 1 hour" title="Remind me in 1 hour">' + ICON_BELL + '</button>' +
-        '</div></div>' +
-        '<div class="mt-dial-wrap"><div class="mt-marker"></div><div class="mt-dial' + (mtActive() ? ' locked' : '') + '" id="mtDial" role="listbox" aria-label="Minutes">' +
-        '<div class="mt-pad" aria-hidden="true"></div>' +
-        DIAL_MINS.map(function (m) { return '<button type="button" class="mt-tick' + (m === mtMins ? ' on' : '') + '" data-mins="' + m + '" role="option" aria-selected="' + (m === mtMins) + '"><span>' + m + 'm</span><i></i></button>'; }).join('') +
-        '<div class="mt-pad" aria-hidden="true"></div>' +
-        '</div></div></section>';
-    }
+    function todayMeTimeMins() { return state.meTimeByDate[getTodayKey()] || 0; }
     function dateTimeAt(date, time) {
       var p = String(date || '').split('-').map(Number);
       var t = /^\d{2}:\d{2}$/.test(time || '') ? time.split(':').map(Number) : [23, 59];
@@ -1394,7 +1083,7 @@
         '<div class="row-between" style="margin-bottom:8px; font-size:13px; font-weight:800;"><span>' + cals + ' / ' + state.calorieTarget + ' kcal</span><span>' + (h.water || 0) + ' / 8 water</span></div>' +
         '<div class="bar"><i style="width:' + pct + '%"></i></div></section>';
     }
-    function renderToday() { return renderHero() + renderNextUp() + renderMeTime() + renderTodayList() + renderFuelStrip(); }
+    function renderToday() { return renderHero() + renderNextUp() + renderTodayList() + renderFuelStrip(); }
 
     // =====================================================================
     // LIVE & SHOP
@@ -1521,7 +1210,6 @@
       getUnifiedScheduleItems().forEach(function (x) {
         if (x.date === key && k.indexOf(cls[x.kind]) < 0) k.push(cls[x.kind]);
       });
-      if ((state.meTimeByDate[key] || 0) > 0) k.push('k-social');
       return k;
     }
     var AGENDA_TAG = { live: ['k-shoot', 'Live'], post: ['k-brand', 'Post'], family: ['k-personal', 'Family'], reminder: ['k-lucky', 'Reminder'] };
@@ -1552,9 +1240,6 @@
       (state.tasksByDate[sel] || []).forEach(function (t) {
         details.push('<div class="item' + (t.done ? ' is-done' : '') + '"><div class="it-body"><div class="it-title">' + esc(t.text) + '</div><div class="it-tags"><span class="tag k-personal">Task</span></div></div></div>');
       });
-      if ((state.meTimeByDate[sel] || 0) > 0) {
-        details.push('<div class="item" style="--accent: var(--social);"><div class="it-body"><div class="it-title">' + state.meTimeByDate[sel] + 'm Me-Time</div></div></div>');
-      }
       var dh = state.healthEnabled ? state.healthByDate[sel] : null;
       if (dh && ((dh.meals || []).length || dh.water > 0)) {
         var c = (dh.meals || []).reduce(function (s, m) { return s + (Number(m.calories) || 0); }, 0);
@@ -1578,8 +1263,6 @@
       else if (ui.tab === 'live') main.innerHTML = '<div class="stack">' + renderLiveShop() + '</div>';
       else if (ui.tab === 'home') main.innerHTML = '<div class="stack">' + renderHome() + '</div>';
       else main.innerHTML = '<div class="stack">' + renderPlan() + '</div>';
-      syncTimer();
-      if (ui.tab === 'today') { bindDial(); updateMeTimeDom(); }
       bindMain();
     }
 
@@ -1868,7 +1551,6 @@
         '<div class="switch-row"><div class="sr-label">Meal &amp; Calorie Tracker</div>' + switchHtml('settingsHealthSw', state.healthEnabled, 'Meal and Calorie Tracker') + '</div>' +
         '<div class="set-notif" id="settingsNotifications"></div>' +
         '<div class="set-actions">' +
-        '<button type="button" class="btn ghost block tap" id="resetMeTimeBtn">Reset today\'s Me-Time</button>' +
         '<button type="button" class="btn danger block tap" id="resetDataBtn">Reset all data</button>' +
         '</div>';
       openSheet('Settings', body, {
@@ -1882,7 +1564,6 @@
             showToast(state.healthEnabled ? 'Tracker on' : 'Tracker off');
           });
           refreshSettingsNotif();
-          $('resetMeTimeBtn').addEventListener('click', openResetMeTimeSheet);
           $('resetDataBtn').addEventListener('click', openResetSheet);
         },
       });
@@ -1917,20 +1598,6 @@
           sw.classList.toggle('on', it.enabled);
           sw.setAttribute('aria-checked', it.enabled ? 'true' : 'false');
         });
-      });
-    }
-
-    function openResetMeTimeSheet() {
-      openSheet('Reset today\'s Me-Time?', '<p class="lbl" style="margin-bottom:12px;">Sets today\'s Me-Time back to 0m.</p>', {
-        noSave: true,
-        footer: '<button type="button" class="btn ghost tap" id="mtResetCancel">Cancel</button><button type="button" class="btn danger tap" id="mtResetConfirm">Reset</button>',
-        after: function () {
-          $('mtResetCancel').addEventListener('click', openSettingsSheet);
-          $('mtResetConfirm').addEventListener('click', function () {
-            state.meTimeByDate[getTodayKey()] = 0;
-            saveState(); closeSheet(); render(); showToast('Me-Time reset');
-          });
-        },
       });
     }
     function openResetSheet() {
@@ -1974,14 +1641,6 @@
         switchTab('home', null, 'health');
         setTimeout(function () { var c = $('healthTrackerCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
       });
-
-      // Me-Time
-      if ($('mtStart')) {
-        $('mtStart').addEventListener('click', toggleMt);
-        $('mtReset').addEventListener('click', resetMt);
-        $('mtNudge').addEventListener('click', nudgeMt);
-      }
-
       // Tasks
       var tf = $('taskForm');
       if (tf) tf.addEventListener('submit', function (e) {
@@ -2110,13 +1769,13 @@
       applyTheme(getTheme());
       $('themeToggleBtn').addEventListener('click', function () { setTheme(getTheme() === 'dark' ? 'light' : 'dark'); });
       $('settingsBtn').addEventListener('click', openSettingsSheet);
-      document.addEventListener('visibilitychange', function () { if (!document.hidden && checkTimerDone()) render(); else if (!document.hidden) { syncTimer(); updateMeTimeDom(); refreshMeTimeViews(); } if (!document.hidden) { verifyAndSyncPush(); checkForegroundTimedAlerts(); } });
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) { verifyAndSyncPush(); checkForegroundTimedAlerts(); } });
       $('tabbar').addEventListener('click', function (e) {
         var b = e.target.closest('[data-tab]');
         if (b) switchTab(b.dataset.tab);
       });
       render();
-      setInterval(function () { if (checkTimerDone()) { render(); return; } if (ui.tab === 'today' && !$('sheetBg') && !mtRunningNow()) render(); }, 60000);
+      setInterval(function () { if (ui.tab === 'today' && !$('sheetBg')) render(); }, 60000);
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function () { verifyAndSyncPush(); checkForegroundTimedAlerts(); }).catch(function () {});
     }
     boot();
