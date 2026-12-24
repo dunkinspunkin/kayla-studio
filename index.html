@@ -118,6 +118,10 @@
     .hdr-right { display: flex; align-items: center; gap: 8px; }
     .icon-btn { width: 38px; height: 38px; border-radius: 50%; background: var(--rose-soft); color: var(--rose-deep); display: flex; align-items: center; justify-content: center; }
     .date-badge { padding: 8px 12px; border-radius: 999px; background: var(--gold-soft); color: var(--gold); font-size: 12px; font-weight: 800; white-space: nowrap; }
+    .hdr > div:first-child { min-width: 0; }
+    .hdr-right { flex: none; }
+    .hdr.hdr-today { align-items: center; }
+    .hdr-title.hidden { display: none; }
 
     main { flex: 1; padding: 6px 16px calc(112px + var(--safe-bottom)); display: flex; flex-direction: column; gap: 14px; }
     .stack { display: flex; flex-direction: column; gap: 14px; }
@@ -422,7 +426,7 @@
     .nu-add.ghost { background: rgba(255, 255, 255, 0.16); color: #fff; }
 
     .rs-cats { margin: 8px 0 12px; }
-    #meTimeSummary .count-pill, #waterCard .count-pill { font-size: 13px; }
+    #waterCard .count-pill { font-size: 13px; }
 
     /* small layout helpers */
     .quick-add { display: flex; gap: 8px; }
@@ -520,7 +524,6 @@
     var AVATAR_FILES = ['./avatars/kayla-neutral.webp', './avatars/kayla-happy.webp', './avatars/kayla-proud.webp', './avatars/kayla-sad.webp'];
     var DAILY_REMINDER_DEFAULTS = [
       { id: 'morning', label: 'Morning', time: '08:30', enabled: true, body: 'Good morning, Kayla! Take a breath and pick your top priorities for today.' },
-      { id: 'metime', label: 'Me-Time', time: '14:00', enabled: true, body: 'Time for a 10-minute guilt-free break just for you, Kayla.' },
       { id: 'evening', label: 'Evening', time: '20:30', enabled: true, body: 'Wrap up your day, check tomorrow\'s plan, and rest well.' },
     ];
     var DEFAULT_SELF_CARE = [
@@ -571,7 +574,6 @@
         healthEnabled: false,
         calorieTarget: 1800,
         tasksByDate: {},
-        meTimeByDate: {},
         selfCareMenu: DEFAULT_SELF_CARE.map(function (x) { return { id: x.id, label: x.label, mins: x.mins }; }),
         brainDump: [],
         lives: [],
@@ -599,16 +601,38 @@
         dateKey: /^\d{4}-\d{2}-\d{2}$/.test(a.dateKey || '') ? a.dateKey : '',
       };
     }
-    // Drop corrupted legacy Me-Time totals (for example the old 535m bug) so the counter stays believable.
-    function sanitizeMeTime(map) {
-      var out = {};
-      Object.keys(map || {}).forEach(function (k) {
-        var v = Number(map[k]);
-        if (!isFinite(v) || v < 0) return;
-        if (v > 480) return; // corrupted legacy total, drop it
-        out[k] = Math.round(v);
-      });
-      return out;
+    // Drop reminders left over from the removed break timer feature.
+    function isLegacyBreakReminder(r) {
+      return !!r && /^\s*me[\s-]?time\b/i.test(String(r.label || r.title || ''));
+    }
+    function stripLegacyBreakReminders(list) {
+      return (Array.isArray(list) ? list : []).filter(function (r) { return !isLegacyBreakReminder(r); });
+    }
+    function purgeLegacyBreakReminders() {
+      var changed = false;
+      var kept = stripLegacyBreakReminders(state.customReminders);
+      if (kept.length !== state.customReminders.length) { state.customReminders = kept; changed = true; }
+      try {
+        var rawStored = JSON.parse(localStorage.getItem(STATE_KEY) || 'null');
+        if (rawStored && typeof rawStored === 'object') {
+          var dirty = false;
+          if (Array.isArray(rawStored.customReminders)) {
+            var k2 = stripLegacyBreakReminders(rawStored.customReminders);
+            if (k2.length !== rawStored.customReminders.length) { rawStored.customReminders = k2; dirty = true; }
+          }
+          var legacyKey = 'me' + 'TimeByDate';
+          if (legacyKey in rawStored) { delete rawStored[legacyKey]; dirty = true; }
+          if (dirty) localStorage.setItem(STATE_KEY, JSON.stringify(rawStored));
+        }
+      } catch (e) {}
+      try {
+        var savedRem = JSON.parse(localStorage.getItem(REMINDERS_KEY) || 'null');
+        if (savedRem && Array.isArray(savedRem.items)) {
+          var k3 = savedRem.items.filter(function (x) { return !(x && (x.id === 'metime' || isLegacyBreakReminder(x))); });
+          if (k3.length !== savedRem.items.length) { savedRem.items = k3; localStorage.setItem(REMINDERS_KEY, JSON.stringify(savedRem)); }
+        }
+      } catch (e) {}
+      return changed;
     }
 
     function loadState() {
@@ -621,13 +645,12 @@
           healthEnabled: !!raw.healthEnabled,
           calorieTarget: Number(raw.calorieTarget) > 0 ? Number(raw.calorieTarget) : 1800,
           tasksByDate: raw.tasksByDate && typeof raw.tasksByDate === 'object' ? raw.tasksByDate : {},
-          meTimeByDate: raw.meTimeByDate && typeof raw.meTimeByDate === 'object' ? sanitizeMeTime(raw.meTimeByDate) : {},
           selfCareMenu: Array.isArray(raw.selfCareMenu) && raw.selfCareMenu.length ? raw.selfCareMenu : base.selfCareMenu,
           brainDump: Array.isArray(raw.brainDump) ? raw.brainDump : [],
           lives: Array.isArray(raw.lives) ? raw.lives : [],
           products: Array.isArray(raw.products) ? raw.products : [],
           healthByDate: raw.healthByDate && typeof raw.healthByDate === 'object' ? raw.healthByDate : {},
-          customReminders: Array.isArray(raw.customReminders) ? raw.customReminders : [],
+          customReminders: stripLegacyBreakReminders(raw.customReminders),
           liveAlertsEnabled: raw.liveAlertsEnabled !== false,
           restock: Array.isArray(raw.restock) ? raw.restock : [],
           family: Array.isArray(raw.family) ? raw.family : [],
@@ -641,11 +664,7 @@
 
     var state = loadState();
     try {
-      var rawStored = JSON.parse(localStorage.getItem(STATE_KEY) || 'null');
-      if (rawStored && rawStored.meTimeByDate && JSON.stringify(sanitizeMeTime(rawStored.meTimeByDate)) !== JSON.stringify(rawStored.meTimeByDate)) {
-        rawStored.meTimeByDate = sanitizeMeTime(rawStored.meTimeByDate);
-        localStorage.setItem(STATE_KEY, JSON.stringify(rawStored));
-      }
+      purgeLegacyBreakReminders();
     } catch (e) {}
     function saveState() {
       try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -978,14 +997,12 @@
     function renderHero() {
       var cur = progressAvatar();
       return '<section class="card hero">' +
-        '<div class="hero-top"><span class="role-pill">MOM &amp; TIKTOKER</span><span class="hero-day">' + esc(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })) + '</span></div>' +
         '<div id="avatarStage" role="img" aria-label="Kayla pixel avatar"><div class="avatar-floor"></div>' +
         AVATAR_FILES.map(function (src) { return '<img class="pixel' + (src === cur ? '' : ' off') + '" src="' + src + '" alt="" draggable="false" />'; }).join('') +
         '</div>' +
         '<p class="hero-greet">Halloooo let\'s get your goals and plans started.</p>' +
         '</section>';
     }
-    function todayMeTimeMins() { return state.meTimeByDate[getTodayKey()] || 0; }
     function dateTimeAt(date, time) {
       var p = String(date || '').split('-').map(Number);
       var t = /^\d{2}:\d{2}$/.test(time || '') ? time.split(':').map(Number) : [23, 59];
@@ -1194,8 +1211,7 @@
           '</div>';
       }
       out += '</section>' +
-        '<section class="card" id="waterCard"><div class="card-head"><h2 class="card-title">Water</h2><span class="count-pill" id="waterCountPill">' + (h.water || 0) + ' / 8</span></div>' + waterRow(h).replace('<div class="sr-label">Water</div>', '') + '</section>' +
-        '<section class="card" id="meTimeSummary"><div class="row-between"><div class="sr-label">Me-Time Today</div><span class="count-pill" id="meTimeTodaySummary">' + todayMeTimeMins() + 'm</span></div></section>';
+        '<section class="card" id="waterCard"><div class="card-head"><h2 class="card-title">Water</h2><span class="count-pill" id="waterCountPill">' + (h.water || 0) + ' / 8</span></div>' + waterRow(h).replace('<div class="sr-label">Water</div>', '') + '</section>';
       return out;
     }
 
@@ -1256,7 +1272,9 @@
     // =====================================================================
     function render() {
       $('hdrTitle').textContent = TAB_TITLES[ui.tab];
-      $('headerDateBadge').textContent = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      $('hdrTitle').classList.toggle('hidden', ui.tab === 'today');
+      document.querySelector('.hdr').classList.toggle('hdr-today', ui.tab === 'today');
+      $('headerDateBadge').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
       renderTabs();
       var main = $('mainContent');
       if (ui.tab === 'today') main.innerHTML = '<div class="stack">' + renderToday() + '</div>';
