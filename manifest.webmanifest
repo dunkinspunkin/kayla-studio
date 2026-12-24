@@ -1,6 +1,6 @@
 {
-  "name": "Kayla's Daily Routine",
-  "short_name": "Kayla's Routine",
+  "name": "Kayla",
+  "short_name": "Kayla",
   "description": "Kayla's daily routine planner for goals, TikTok content, live selling, family time, and reminders.",
   "scope": "./",
   "start_url": "./",
