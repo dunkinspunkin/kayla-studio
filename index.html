@@ -288,14 +288,6 @@
     .ncb button { margin-left: auto; font-weight: 900; color: var(--rose-deep); padding: 0 4px; }
     .push-status { font-size: 12px; font-weight: 700; padding: 9px 11px; border-radius: 12px; margin-top: 10px; background: var(--rose-soft); color: var(--rose-deep); }
     .push-status.err { background: #FBE1DE; color: #B3342C; }
-    .notif-prompt { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px 14px; }
-    .notif-prompt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .notif-prompt-title { font-size: 14.5px; font-weight: 800; letter-spacing: -0.01em; }
-    .notif-prompt-sub { font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 2px; }
-    .notif-prompt-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
-    .notif-prompt-actions .btn { padding: 9px 14px; border-radius: 14px; }
-    .notif-prompt-later { padding: 9px 8px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
-    .notif-prompt .push-status { margin-top: 8px; }
     .set-notif { padding: 12px 0; border-bottom: 1px solid var(--line); }
     .set-notif .btn-row { margin-top: 10px; }
     .set-notif .btn { padding: 10px 12px; }
@@ -841,9 +833,7 @@
     }
     var pushStatusText = '';
     var pushStatusErr = false;
-    function setPushStatus(msg, err) { pushStatusText = msg || ''; pushStatusErr = !!err; if (ui.tab === 'plan' || ui.tab === 'today') render();
-      if (document.getElementById('settingsNotifStatus')) refreshSettingsNotif();
-    }
+    function setPushStatus(msg, err) { pushStatusText = msg || ''; pushStatusErr = !!err; refreshSettingsNotif(); }
 
     async function enablePushNotifications() {
       if (!pushSupported()) {
@@ -857,7 +847,7 @@
       setPushStatus('Turning on...');
       try {
         var perm = await Notification.requestPermission();
-        if (perm !== 'granted') { setPushStatus('Blocked. Allow in iPhone Settings.', true); return; }
+        if (perm !== 'granted') { setPushStatus('Blocked. Allow notifications in your device or browser Settings.', true); return; }
         var reg = await navigator.serviceWorker.getRegistration('./');
         if (!reg) reg = await navigator.serviceWorker.register('./sw.js');
         await navigator.serviceWorker.ready;
@@ -1305,17 +1295,7 @@
         '<div class="row-between" style="margin-bottom:8px; font-size:13px; font-weight:800;"><span>' + cals + ' / ' + state.calorieTarget + ' kcal</span><span>' + (h.water || 0) + ' / 8 water</span></div>' +
         '<div class="bar"><i style="width:' + pct + '%"></i></div></section>';
     }
-    function renderNotifPrompt() {
-      if (reminderSettings.enabled || ui.notifPromptDismissed) return '';
-      var sub = (isIosDevice() && !isInstalledStandalone()) ? 'Add to Home Screen first for iPhone alerts' : 'Get Live &amp; reminder alerts';
-      return '<section class="card notif-prompt" id="todayNotifPrompt">' +
-        '<div class="notif-prompt-row"><div class="notif-prompt-title">Turn on notifications</div>' +
-        '<div class="notif-prompt-actions"><button type="button" class="btn tap" id="todayEnablePushBtn">Turn On</button><button type="button" class="notif-prompt-later tap" id="dismissNotifPromptBtn">Later</button></div></div>' +
-        '<div class="notif-prompt-sub">' + sub + '</div>' +
-        (pushStatusText ? '<div class="push-status' + (pushStatusErr ? ' err' : '') + '" id="pushStatusMsg">' + esc(pushStatusText) + '</div>' : '') +
-        '</section>';
-    }
-    function renderToday() { return renderHero() + renderNotifPrompt() + renderNextUp() + renderMeTime() + renderTodayList() + renderFuelStrip(); }
+    function renderToday() { return renderHero() + renderNextUp() + renderMeTime() + renderTodayList() + renderFuelStrip(); }
 
     // =====================================================================
     // LIVE & SHOP
@@ -1484,18 +1464,7 @@
       var day = '<section class="card" id="planAgenda"><div class="card-head"><h2 class="card-title">' + esc(formatDateHuman(sel)) + '</h2><button type="button" class="link-btn tap" data-add-rem>+ Add</button></div>' +
         (details.length ? '<div class="list">' + details.join('') + '</div>' : '<div class="empty"><p>Nothing planned</p></div>') + '</section>';
 
-      var on = reminderSettings.enabled;
-      var push = '<section class="card" id="planNotifications"><div class="card-head"><h2 class="card-title">Notifications</h2><span class="count-pill">' + (on ? 'On' : 'Off') + '</span></div>' +
-        '<div class="btn-row">' + (on ? '<button type="button" class="btn tap" id="testPushBtn">Send Test</button><button type="button" class="btn ghost tap" id="disablePushBtn">Turn Off</button>' : '<button type="button" class="btn tap" id="enablePushBtn">Turn On Notifications</button>') + '</div>' +
-        (pushStatusText ? '<div class="push-status' + (pushStatusErr ? ' err' : '') + '" id="pushStatusMsg">' + esc(pushStatusText) + '</div>' : '<div class="push-status hidden" id="pushStatusMsg"></div>') +
-        '<div style="margin-top:6px;">' + reminderSettings.items.map(function (it) {
-          return '<div class="rem-row"><div class="it-body sr-label">' + esc(it.label) + '</div><input type="time" class="inp time-inp" data-rem-time="' + it.id + '" value="' + esc(it.time) + '" />' + switchHtml('remSw_' + it.id, it.enabled, it.label) + '</div>';
-        }).join('') + '</div>' +
-        '<div class="card-head" style="margin:14px 0 8px;"><h3 class="card-title" style="font-size:14px;">Reminders</h3><button type="button" class="link-btn tap" data-add-rem>+ Add</button></div>' +
-        ((state.customReminders || []).length ? '<div class="list">' + state.customReminders.map(function (r) {
-          return '<div class="item" style="align-items:center;"><div class="it-time">' + esc(formatTime12(r.time)) + '</div><div class="it-body"><div class="it-title">' + esc(r.label) + '</div><div class="it-meta">' + esc(formatDateHuman(r.date)) + '</div></div>' + delBtn('data-del-crem="' + esc(r.id) + '"', 'Delete reminder') + '</div>';
-        }).join('') + '</div>' : '<div class="empty"><p>No reminders</p></div>') + '</section>';
-      return cal + day + push;
+      return cal + day;
     }
 
     // =====================================================================
@@ -1825,13 +1794,31 @@
       var on = reminderSettings.enabled;
       box.innerHTML = '<div class="switch-row" style="padding:0; border-bottom:none;"><div class="sr-label">Notifications</div><span class="count-pill">' + (on ? 'On' : 'Off') + '</span></div>' +
         '<div class="btn-row">' + (on ? '<button type="button" class="btn tap" id="settingsTestPushBtn">Send Test</button><button type="button" class="btn ghost tap" id="settingsDisablePushBtn">Turn Off</button>' : '<button type="button" class="btn tap" id="settingsEnablePushBtn">Turn On Notifications</button>') + '</div>' +
-        (pushStatusText ? '<div class="push-status' + (pushStatusErr ? ' err' : '') + '" id="settingsNotifStatus">' + esc(pushStatusText) + '</div>' : '<div class="push-status hidden" id="settingsNotifStatus"></div>');
+        (pushStatusText ? '<div class="push-status' + (pushStatusErr ? ' err' : '') + '" id="settingsPushStatus">' + esc(pushStatusText) + '</div>' : '<div class="push-status hidden" id="settingsPushStatus"></div>') +
+        '<div style="margin-top:6px;">' + reminderSettings.items.map(function (it) {
+          return '<div class="rem-row"><div class="it-body sr-label">' + esc(it.label) + '</div><input type="time" class="inp time-inp" data-rem-time="' + it.id + '" value="' + esc(it.time) + '" aria-label="' + esc(it.label) + ' time" />' + switchHtml('remSw_' + it.id, it.enabled, it.label) + '</div>';
+        }).join('') + '</div>';
       var se = $('settingsEnablePushBtn');
       if (se) se.addEventListener('click', enablePushNotifications);
       var sd = $('settingsDisablePushBtn');
       if (sd) sd.addEventListener('click', disablePushNotifications);
       var st = $('settingsTestPushBtn');
       if (st) st.addEventListener('click', sendTestPush);
+      box.querySelectorAll('[data-rem-time]').forEach(function (inp) {
+        inp.addEventListener('change', function () {
+          var it = reminderSettings.items.find(function (x) { return x.id === inp.dataset.remTime; });
+          if (it && /^\d{2}:\d{2}$/.test(inp.value)) { it.time = inp.value; saveReminderSettings(); schedulePushSync(); showToast('Saved'); }
+        });
+      });
+      reminderSettings.items.forEach(function (it) {
+        var sw = $('remSw_' + it.id);
+        if (sw) sw.addEventListener('click', function () {
+          it.enabled = !it.enabled;
+          saveReminderSettings(); schedulePushSync();
+          sw.classList.toggle('on', it.enabled);
+          sw.setAttribute('aria-checked', it.enabled ? 'true' : 'false');
+        });
+      });
     }
 
     function openResetMeTimeSheet() {
@@ -2010,25 +1997,7 @@
       if (cn) cn.addEventListener('click', function () { ui.calMonth++; if (ui.calMonth > 11) { ui.calMonth = 0; ui.calYear++; } render(); });
       on('[data-cal-day]', 'click', function (e) { ui.calSel = e.currentTarget.dataset.calDay; render(); });
 
-      // Notifications + reminders
-      var ep = $('enablePushBtn');
-      if (ep) ep.addEventListener('click', enablePushNotifications);
-      var dp = $('disablePushBtn');
-      if (dp) dp.addEventListener('click', disablePushNotifications);
-      var tp = $('testPushBtn');
-      if (tp) tp.addEventListener('click', sendTestPush);
-      var tep = $('todayEnablePushBtn');
-      if (tep) tep.addEventListener('click', enablePushNotifications);
-      var dnp = $('dismissNotifPromptBtn');
-      if (dnp) dnp.addEventListener('click', function () { ui.notifPromptDismissed = true; render(); });
-      on('[data-rem-time]', 'change', function (e) {
-        var it = reminderSettings.items.find(function (x) { return x.id === e.currentTarget.dataset.remTime; });
-        if (it && /^\d{2}:\d{2}$/.test(e.currentTarget.value)) { it.time = e.currentTarget.value; saveReminderSettings(); schedulePushSync(); showToast('Saved'); }
-      });
-      reminderSettings.items.forEach(function (it) {
-        var sw = $('remSw_' + it.id);
-        if (sw) sw.addEventListener('click', function () { it.enabled = !it.enabled; saveReminderSettings(); schedulePushSync(); render(); });
-      });
+      // Custom reminders (shown in the Plan date agenda)
       var la = $('liveAlertsSw');
       if (la) la.addEventListener('click', function () { state.liveAlertsEnabled = !state.liveAlertsEnabled; saveState(); render(); });
       on('[data-del-crem]', 'click', function (e) {
