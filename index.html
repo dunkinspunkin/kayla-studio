@@ -288,6 +288,17 @@
     .ncb button { margin-left: auto; font-weight: 900; color: var(--rose-deep); padding: 0 4px; }
     .push-status { font-size: 12px; font-weight: 700; padding: 9px 11px; border-radius: 12px; margin-top: 10px; background: var(--rose-soft); color: var(--rose-deep); }
     .push-status.err { background: #FBE1DE; color: #B3342C; }
+    .notif-prompt { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px 14px; }
+    .notif-prompt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .notif-prompt-title { font-size: 14.5px; font-weight: 800; letter-spacing: -0.01em; }
+    .notif-prompt-sub { font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+    .notif-prompt-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+    .notif-prompt-actions .btn { padding: 9px 14px; border-radius: 14px; }
+    .notif-prompt-later { padding: 9px 8px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+    .notif-prompt .push-status { margin-top: 8px; }
+    .set-notif { padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .set-notif .btn-row { margin-top: 10px; }
+    .set-notif .btn { padding: 10px 12px; }
     .muted-note { font-size: 11.5px; font-weight: 600; color: var(--muted); line-height: 1.45; }
 
     /* ===== Birthday celebration ===== */
@@ -830,7 +841,9 @@
     }
     var pushStatusText = '';
     var pushStatusErr = false;
-    function setPushStatus(msg, err) { pushStatusText = msg || ''; pushStatusErr = !!err; if (ui.tab === 'plan') render(); }
+    function setPushStatus(msg, err) { pushStatusText = msg || ''; pushStatusErr = !!err; if (ui.tab === 'plan' || ui.tab === 'today') render();
+      if (document.getElementById('settingsNotifStatus')) refreshSettingsNotif();
+    }
 
     async function enablePushNotifications() {
       if (!pushSupported()) {
@@ -856,6 +869,7 @@
         saveReminderSettings();
         pushStatusText = '';
         render();
+        refreshSettingsNotif();
         showToast('Notifications on');
       } catch (e) {
         setPushStatus('Could not turn on: ' + (e && e.message ? e.message : e), true);
@@ -868,6 +882,7 @@
       saveReminderSettings();
       pushStatusText = '';
       render();
+      refreshSettingsNotif();
       showToast('Notifications off');
     }
 
@@ -1290,7 +1305,17 @@
         '<div class="row-between" style="margin-bottom:8px; font-size:13px; font-weight:800;"><span>' + cals + ' / ' + state.calorieTarget + ' kcal</span><span>' + (h.water || 0) + ' / 8 water</span></div>' +
         '<div class="bar"><i style="width:' + pct + '%"></i></div></section>';
     }
-    function renderToday() { return renderHero() + renderNextUp() + renderMeTime() + renderTodayList() + renderFuelStrip(); }
+    function renderNotifPrompt() {
+      if (reminderSettings.enabled || ui.notifPromptDismissed) return '';
+      var sub = (isIosDevice() && !isInstalledStandalone()) ? 'Add to Home Screen first for iPhone alerts' : 'Get Live &amp; reminder alerts';
+      return '<section class="card notif-prompt" id="todayNotifPrompt">' +
+        '<div class="notif-prompt-row"><div class="notif-prompt-title">Turn on notifications</div>' +
+        '<div class="notif-prompt-actions"><button type="button" class="btn tap" id="todayEnablePushBtn">Turn On</button><button type="button" class="notif-prompt-later tap" id="dismissNotifPromptBtn">Later</button></div></div>' +
+        '<div class="notif-prompt-sub">' + sub + '</div>' +
+        (pushStatusText ? '<div class="push-status' + (pushStatusErr ? ' err' : '') + '" id="pushStatusMsg">' + esc(pushStatusText) + '</div>' : '') +
+        '</section>';
+    }
+    function renderToday() { return renderHero() + renderNotifPrompt() + renderNextUp() + renderMeTime() + renderTodayList() + renderFuelStrip(); }
 
     // =====================================================================
     // LIVE & SHOP
@@ -1773,9 +1798,9 @@
       var body =
         '<div class="switch-row"><div class="sr-label">Dark Mode</div>' + switchHtml('settingsDarkSw', getTheme() === 'dark', 'Dark Mode') + '</div>' +
         '<div class="switch-row"><div class="sr-label">Meal &amp; Calorie Tracker</div>' + switchHtml('settingsHealthSw', state.healthEnabled, 'Meal and Calorie Tracker') + '</div>' +
+        '<div class="set-notif" id="settingsNotifications"></div>' +
         '<div class="set-actions">' +
         '<button type="button" class="btn ghost block tap" id="resetMeTimeBtn">Reset today\'s Me-Time</button>' +
-        '<button type="button" class="btn ghost block tap" id="exportDataBtn">Export data (JSON)</button>' +
         '<button type="button" class="btn danger block tap" id="resetDataBtn">Reset all data</button>' +
         '</div>';
       openSheet('Settings', body, {
@@ -1788,12 +1813,27 @@
             saveState(); render(); syncSettingsControls();
             showToast(state.healthEnabled ? 'Tracker on' : 'Tracker off');
           });
+          refreshSettingsNotif();
           $('resetMeTimeBtn').addEventListener('click', openResetMeTimeSheet);
-          $('exportDataBtn').addEventListener('click', exportData);
           $('resetDataBtn').addEventListener('click', openResetSheet);
         },
       });
     }
+    function refreshSettingsNotif() {
+      var box = $('settingsNotifications');
+      if (!box) return;
+      var on = reminderSettings.enabled;
+      box.innerHTML = '<div class="switch-row" style="padding:0; border-bottom:none;"><div class="sr-label">Notifications</div><span class="count-pill">' + (on ? 'On' : 'Off') + '</span></div>' +
+        '<div class="btn-row">' + (on ? '<button type="button" class="btn tap" id="settingsTestPushBtn">Send Test</button><button type="button" class="btn ghost tap" id="settingsDisablePushBtn">Turn Off</button>' : '<button type="button" class="btn tap" id="settingsEnablePushBtn">Turn On Notifications</button>') + '</div>' +
+        (pushStatusText ? '<div class="push-status' + (pushStatusErr ? ' err' : '') + '" id="settingsNotifStatus">' + esc(pushStatusText) + '</div>' : '<div class="push-status hidden" id="settingsNotifStatus"></div>');
+      var se = $('settingsEnablePushBtn');
+      if (se) se.addEventListener('click', enablePushNotifications);
+      var sd = $('settingsDisablePushBtn');
+      if (sd) sd.addEventListener('click', disablePushNotifications);
+      var st = $('settingsTestPushBtn');
+      if (st) st.addEventListener('click', sendTestPush);
+    }
+
     function openResetMeTimeSheet() {
       openSheet('Reset today\'s Me-Time?', '<p class="lbl" style="margin-bottom:12px;">Sets today\'s Me-Time back to 0m.</p>', {
         noSave: true,
@@ -1807,17 +1847,6 @@
         },
       });
     }
-    function exportData() {
-      var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = 'kayla-studio-backup-' + getTodayKey() + '.json';
-      document.body.appendChild(a); a.click(); a.remove();
-      URL.revokeObjectURL(url);
-      showToast('Backup downloaded');
-    }
-
     function openResetSheet() {
       openSheet('Reset all data?', '<p class="lbl" style="margin-bottom:12px;">Clears everything saved on this phone.</p>', {
         noSave: true,
@@ -1988,6 +2017,10 @@
       if (dp) dp.addEventListener('click', disablePushNotifications);
       var tp = $('testPushBtn');
       if (tp) tp.addEventListener('click', sendTestPush);
+      var tep = $('todayEnablePushBtn');
+      if (tep) tep.addEventListener('click', enablePushNotifications);
+      var dnp = $('dismissNotifPromptBtn');
+      if (dnp) dnp.addEventListener('click', function () { ui.notifPromptDismissed = true; render(); });
       on('[data-rem-time]', 'change', function (e) {
         var it = reminderSettings.items.find(function (x) { return x.id === e.currentTarget.dataset.remTime; });
         if (it && /^\d{2}:\d{2}$/.test(e.currentTarget.value)) { it.time = e.currentTarget.value; saveReminderSettings(); schedulePushSync(); showToast('Saved'); }
