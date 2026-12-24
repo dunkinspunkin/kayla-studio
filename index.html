@@ -789,10 +789,9 @@
       return getUnifiedScheduleItems()
         .filter(function (x) { return x.kind === 'post' && x.time && x.alertMe && !x.done; })
         .slice(0, 25)
-        .map(function (x) { return { id: String(x.id).slice(0, 40), title: String(x.title || '').slice(0, 80), date: x.date, time: x.time, done: false }; });
+        .map(function (x) { return { id: String(x.id).slice(0, 40), label: String(x.title || '').slice(0, 80), date: x.date, time: x.time, completedDate: '' }; });
     }
     function buildLiveSessionsPayload() {
-      if (!state.liveAlertsEnabled) return [];
       return getUnifiedScheduleItems()
         .filter(function (x) { return x.kind === 'live' && x.alertMe && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time || ''); })
         .slice(0, 30)
@@ -870,6 +869,47 @@
       pushStatusText = '';
       render();
       showToast('Notifications off');
+    }
+
+    // Keep the local On/Off state and the server copy in step with the real device subscription.
+    var pushVerifyBusy = false;
+    async function verifyAndSyncPush() {
+      if (pushVerifyBusy || !pushSupported()) return;
+      pushVerifyBusy = true;
+      try {
+        var granted = Notification.permission === 'granted';
+        var sub = null;
+        if (granted) { try { sub = await currentSubscription(); } catch (e) { sub = null; } }
+        if (granted && sub) {
+          if (!reminderSettings.enabled) { reminderSettings.enabled = true; saveReminderSettings(); if (ui.tab === 'plan') render(); }
+          try { await syncSubscriptionToServer(sub); } catch (e) {}
+        } else if (reminderSettings.enabled) {
+          reminderSettings.enabled = false;
+          saveReminderSettings();
+          render();
+        }
+      } catch (e) {
+      } finally {
+        pushVerifyBusy = false;
+      }
+    }
+
+    async function sendTestPush() {
+      setPushStatus('Sending test...');
+      try {
+        var sub = await currentSubscription();
+        if (!sub) throw new Error('Notifications are not set up on this device. Turn them on again.');
+        var s = await syncSubscriptionToServer(sub);
+        if (!s.data || !s.data.ok) throw new Error((s.data && s.data.error) || ('server ' + s.status));
+        var r = await pushApi('/test', { deviceId: reminderSettings.deviceId });
+        if (!r.data || !r.data.ok) throw new Error((r.data && (r.data.detail || r.data.error)) || ('server ' + r.status));
+        setPushStatus('Test notification sent');
+        showToast('Test notification sent');
+      } catch (e) {
+        var msg = 'Test failed: ' + (e && e.message ? e.message : e);
+        setPushStatus(msg, true);
+        showToast(msg);
+      }
     }
 
     // =====================================================================
@@ -1421,7 +1461,7 @@
 
       var on = reminderSettings.enabled;
       var push = '<section class="card" id="planNotifications"><div class="card-head"><h2 class="card-title">Notifications</h2><span class="count-pill">' + (on ? 'On' : 'Off') + '</span></div>' +
-        '<div class="btn-row">' + (on ? '<button type="button" class="btn ghost tap" id="disablePushBtn">Turn Off</button>' : '<button type="button" class="btn tap" id="enablePushBtn">Enable iPhone Push</button>') + '</div>' +
+        '<div class="btn-row">' + (on ? '<button type="button" class="btn tap" id="testPushBtn">Send Test</button><button type="button" class="btn ghost tap" id="disablePushBtn">Turn Off</button>' : '<button type="button" class="btn tap" id="enablePushBtn">Turn On Notifications</button>') + '</div>' +
         (pushStatusText ? '<div class="push-status' + (pushStatusErr ? ' err' : '') + '" id="pushStatusMsg">' + esc(pushStatusText) + '</div>' : '<div class="push-status hidden" id="pushStatusMsg"></div>') +
         '<div style="margin-top:6px;">' + reminderSettings.items.map(function (it) {
           return '<div class="rem-row"><div class="it-body sr-label">' + esc(it.label) + '</div><input type="time" class="inp time-inp" data-rem-time="' + it.id + '" value="' + esc(it.time) + '" />' + switchHtml('remSw_' + it.id, it.enabled, it.label) + '</div>';
@@ -1946,6 +1986,8 @@
       if (ep) ep.addEventListener('click', enablePushNotifications);
       var dp = $('disablePushBtn');
       if (dp) dp.addEventListener('click', disablePushNotifications);
+      var tp = $('testPushBtn');
+      if (tp) tp.addEventListener('click', sendTestPush);
       on('[data-rem-time]', 'change', function (e) {
         var it = reminderSettings.items.find(function (x) { return x.id === e.currentTarget.dataset.remTime; });
         if (it && /^\d{2}:\d{2}$/.test(e.currentTarget.value)) { it.time = e.currentTarget.value; saveReminderSettings(); schedulePushSync(); showToast('Saved'); }
@@ -1967,14 +2009,14 @@
       applyTheme(getTheme());
       $('themeToggleBtn').addEventListener('click', function () { setTheme(getTheme() === 'dark' ? 'light' : 'dark'); });
       $('settingsBtn').addEventListener('click', openSettingsSheet);
-      document.addEventListener('visibilitychange', function () { if (!document.hidden && checkTimerDone()) render(); else if (!document.hidden) { syncTimer(); updateMeTimeDom(); refreshMeTimeViews(); } });
+      document.addEventListener('visibilitychange', function () { if (!document.hidden && checkTimerDone()) render(); else if (!document.hidden) { syncTimer(); updateMeTimeDom(); refreshMeTimeViews(); } if (!document.hidden) verifyAndSyncPush(); });
       $('tabbar').addEventListener('click', function (e) {
         var b = e.target.closest('[data-tab]');
         if (b) switchTab(b.dataset.tab);
       });
       render();
       setInterval(function () { if (checkTimerDone()) { render(); return; } if (ui.tab === 'today' && !$('sheetBg') && !mtRunningNow()) render(); }, 60000);
-      if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(function () {});
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function () { verifyAndSyncPush(); }).catch(function () {});
     }
     boot();
   })();
