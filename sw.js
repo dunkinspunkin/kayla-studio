@@ -1,5 +1,5 @@
 // Service worker for "Kayla's Daily Routine": seamless auto-updates + Web Push notifications.
-const SW_VERSION = 'v20261225-054500';
+const SW_VERSION = 'v20261225-060000';
 const CACHE_NAME = 'kayla-studio-shell-' + SW_VERSION;
 const SHELL_ASSETS = [
   './',
@@ -65,7 +65,7 @@ self.addEventListener('push', (event) => {
       data = { body: event.data.text() };
     }
   }
-  const title = data.title || "Kayla's Studio";
+  const title = data.title || "Ate Kayla's Studio";
   const options = {
     body: data.body || '',
     icon: './icon-192.png',
