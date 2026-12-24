@@ -954,6 +954,62 @@
       }
     }
 
+    // Foreground timed alerts: while the app is open, show a real system notification for every due
+    // timed item (same tag as the push server, so a later push replaces it instead of duplicating).
+    var FG_FIRED_KEY = 'kayla_studio_fg_fired_v1';
+    function showLocalNotification(title, body, tag) {
+      try {
+        if (!('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
+        navigator.serviceWorker.getRegistration('./').then(function (reg) {
+          if (!reg) return;
+          return reg.showNotification(title, { body: body || '', icon: './icon-192.png', badge: './favicon.png', tag: tag, data: { url: './' } });
+        }).catch(function () {});
+      } catch (e) {}
+    }
+    function checkForegroundTimedAlerts() {
+      try {
+        if (document.visibilityState && document.visibilityState !== 'visible') return;
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        var nowMs = Date.now();
+        var now = new Date(nowMs);
+        var date = getTodayKey();
+        var minutes = now.getHours() * 60 + now.getMinutes();
+        var fired = {};
+        try { fired = JSON.parse(localStorage.getItem(FG_FIRED_KEY) || '{}') || {}; } catch (e) { fired = {}; }
+        var due = [];
+        var mark = function (k) { if (fired[k]) return false; fired[k] = date; return true; };
+        var TIME_OK = /^([01]\d|2[0-3]):[0-5]\d$/;
+        var minsOf = function (t) { var p = t.split(':').map(Number); return p[0] * 60 + p[1]; };
+        buildRemindersPayload().forEach(function (r) {
+          if (!r || r.enabled === false || !TIME_OK.test(r.time || '')) return;
+          if (r.date && r.date !== date) return;
+          var t = minsOf(r.time);
+          if (minutes < t || minutes >= t + 15) return;
+          if (mark(r.id + '@' + date)) due.push({ title: r.title, body: r.body, tag: 'kayla-studio-' + r.id });
+        });
+        buildLiveSessionsPayload().forEach(function (lv) {
+          if (!lv || lv.done) return;
+          var startMs = dateTimeAt(lv.date, lv.time);
+          if (!isFinite(startMs)) return;
+          var stamp = lv.date + 'T' + lv.time;
+          if (nowMs >= startMs - 30 * 60000 && nowMs < startMs && mark('live30:' + lv.id + '@' + stamp)) due.push({ title: 'TikTok Live in 30 mins', body: 'Prep check for ' + lv.title + ': ring light, phone & mic, products pinned, promo ready!', tag: 'kayla-studio-live30:' + lv.id });
+          if (nowMs >= startMs && nowMs < startMs + 15 * 60000 && mark('live0:' + lv.id + '@' + stamp)) due.push({ title: 'Time to go Live!', body: "You're on for " + lv.title + '. Have an amazing live selling session, Kayla!', tag: 'kayla-studio-live0:' + lv.id });
+        });
+        buildGoalRemindersPayload().forEach(function (g) {
+          if (!g || !g.time || g.completedDate === date) return;
+          if (g.date && g.date !== date) return;
+          var t = minsOf(g.time);
+          var stamp = date + '@' + g.time;
+          if (t - 10 >= 0 && minutes >= t - 10 && minutes < t && mark('goal10:' + g.id + '@' + stamp)) due.push({ title: 'In 10 minutes: ' + g.label, body: 'Scheduled for ' + formatTime12(g.time), tag: 'kayla-studio-goal10:' + g.id });
+          if (minutes >= t && minutes < t + 15 && mark('goal0:' + g.id + '@' + stamp)) due.push({ title: g.label + ' \u23f0', body: 'Time for your ' + formatTime12(g.time) + ' goal!', tag: 'kayla-studio-goal0:' + g.id });
+        });
+        Object.keys(fired).forEach(function (k) { if (String(fired[k]) < date) delete fired[k]; });
+        try { localStorage.setItem(FG_FIRED_KEY, JSON.stringify(fired)); } catch (e) {}
+        due.forEach(function (d) { showLocalNotification(d.title, d.body, d.tag); });
+      } catch (e) {}
+    }
+    setInterval(checkForegroundTimedAlerts, 20000);
+
     // =====================================================================
     // THEME
     // =====================================================================
@@ -2054,14 +2110,14 @@
       applyTheme(getTheme());
       $('themeToggleBtn').addEventListener('click', function () { setTheme(getTheme() === 'dark' ? 'light' : 'dark'); });
       $('settingsBtn').addEventListener('click', openSettingsSheet);
-      document.addEventListener('visibilitychange', function () { if (!document.hidden && checkTimerDone()) render(); else if (!document.hidden) { syncTimer(); updateMeTimeDom(); refreshMeTimeViews(); } if (!document.hidden) verifyAndSyncPush(); });
+      document.addEventListener('visibilitychange', function () { if (!document.hidden && checkTimerDone()) render(); else if (!document.hidden) { syncTimer(); updateMeTimeDom(); refreshMeTimeViews(); } if (!document.hidden) { verifyAndSyncPush(); checkForegroundTimedAlerts(); } });
       $('tabbar').addEventListener('click', function (e) {
         var b = e.target.closest('[data-tab]');
         if (b) switchTab(b.dataset.tab);
       });
       render();
       setInterval(function () { if (checkTimerDone()) { render(); return; } if (ui.tab === 'today' && !$('sheetBg') && !mtRunningNow()) render(); }, 60000);
-      if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function () { verifyAndSyncPush(); }).catch(function () {});
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function () { verifyAndSyncPush(); checkForegroundTimedAlerts(); }).catch(function () {});
     }
     boot();
   })();
