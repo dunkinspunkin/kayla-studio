@@ -685,8 +685,18 @@
       var doneTasks = tasks.filter(function (t) { return t && t.done; }).length;
       var livesToday = (state.lives || []).filter(function (l) { return l.date === getTodayKey(); });
       var doneLives = livesToday.filter(function (l) { return l.done; }).length;
-      var allDone = (tasks.length + livesToday.length) > 0 && doneTasks === tasks.length && doneLives === livesToday.length;
-      return (allDone || doneTasks >= 3) ? './avatars/kayla-proud.webp' : './avatars/kayla-happy.webp';
+      var total = tasks.length + livesToday.length;
+      var done = doneTasks + doneLives;
+      // Same 4-state progression as Mom's and Alen's apps:
+      // sad = a timed item today is past due and not done; happy = everything done (cheering);
+      // proud = halfway or more done; neutral = default idle.
+      var now = Date.now();
+      var overdueLive = livesToday.some(function (l) { return l && !l.done && /^([01]\d|2[0-3]):[0-5]\d$/.test(l.time || '') && dateTimeAt(l.date, l.time) < now; });
+      var mode = 'neutral';
+      if (overdueLive) mode = 'sad';
+      else if (total > 0 && done === total) mode = 'happy';
+      else if (total > 0 && done / total >= 0.5) mode = 'proud';
+      return './avatars/kayla-' + mode + '.webp';
     }
 
     // =====================================================================
