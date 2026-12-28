@@ -3,7 +3,6 @@
   "short_name": "Ate Kayla",
   "description": "Ate Kayla's daily routine planner for goals, TikTok content, live selling, family time, and reminders.",
   "scope": "./",
-  "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#FFF9F7",
